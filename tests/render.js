@@ -15,6 +15,8 @@ void main() {
   color = vec4(vec2(p.x / uRes.x, p.y / uRes.y), grid, 1.0);
 }`;
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+const animatedBackground = background.replace('out vec4 color;', 'uniform float uTime; out vec4 color;')
+  .replace('grid, 1.0', 'grid * abs(sin(uTime)), 1.0');
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -34,7 +36,7 @@ function equal(a, b) {
 async function run() {
   assert(gl, '需要 WebGL2');
   const counts = {};
-  for (const key of ['drawArrays', 'texImage2D', 'texSubImage2D', 'generateMipmap', 'createTexture']) {
+  for (const key of ['drawArrays', 'texImage2D', 'texSubImage2D', 'generateMipmap', 'createTexture', 'deleteTexture']) {
     const fn = gl[key].bind(gl);
     counts[key] = 0;
     gl[key] = (...args) => { counts[key]++; return fn(...args); };
@@ -61,9 +63,9 @@ async function run() {
     g.setBackground(img, { version: 1 });
     g.render(0, w, h);
     assert(pixels()[0] === 255, '外部背景上传失败');
-    const mips = counts.generateMipmap;
+    const uploads = counts.texImage2D + counts.texSubImage2D;
     g.setBackground(img, { version: 1 });
-    assert(counts.generateMipmap === mips, '相同内容版本重复上传');
+    assert(counts.texImage2D + counts.texSubImage2D === uploads, '相同内容版本重复上传');
     ctx.fillStyle = 'blue';
     ctx.fillRect(0, 0, 16, 9);
     const subs = counts.texSubImage2D;
@@ -75,30 +77,324 @@ async function run() {
     assert(equal(original, pixels()), '回退后图像尺寸或像素不一致');
   });
 
-  await test('细棋盘的磨砂与对折线保持标定位置', g => {
-    Object.assign(g.rect, { x: 170.25, y: 128.5, w: 170, h: 112, radius: 38 });
-    g.params.tint = 0;
-    const sigmas = [1.5, 2.5, 3.5, 4, 16];
-    // 3791f02 的 RGBA8 参考采样。RG 坡度记录折射位置，B 棋盘记录磨砂与足迹采样。
-    // 每行依次为 x、y、参考 R/G 和各 σ 的 B，容许两级舍入误差。
-    const samples = [
-      [87, 128, 76, 123, [122, 122, 123, 123, 123]],
-      [92, 128, 73, 128, [124, 129, 128, 128, 128]],
-      [101, 128, 70, 128, [127, 127, 128, 128, 128]],
-      [109, 128, 72, 128, [131, 127, 128, 128, 128]],
-      [118, 128, 77, 128, [122, 127, 128, 128, 128]],
-      [106, 87, 76, 97, [122, 128, 128, 128, 128]],
-      [97, 95, 73, 104, [125, 129, 128, 128, 128]],
-      [169, 116, 113, 114, [121, 128, 128, 128, 128]],
-    ];
-    for (const [index, sigma] of sigmas.entries()) {
+  await test('细纹随磨砂衰减，横线、纵线和斜线均无周期性残影', g => {
+    Object.assign(g.rect, { x: w / 2, y: h / 2, w: 336, h: 216, radius: 16 });
+    Object.assign(g.params, { tint: 0, dist: 0, disp: 0 });
+    // 各通道的空间频率分别约为 0.47、0.30、0.15 周期/像素。
+    // σ·频率 ≥ 0.88 时，连续高斯的剩余振幅低于一个 8 位色阶。
+    for (const [sigma, channel] of [
+      [2, 0], [3, 1], [3.5, 1], [4, 1], [6, 2], [8, 2], [16, 2], [24, 1], [32, 0],
+    ]) {
       g.params.blur = sigma;
       g.render(0, w, h);
       const frame = pixels();
-      for (const [x, y, r, green, blue] of samples) {
+      let low = 255, high = 0;
+      for (let y = 80; y < 176; y++) {
+        for (let x = 100; x < 284; x++) {
+          const value = frame[4 * (y * w + x) + channel];
+          low = Math.min(low, value);
+          high = Math.max(high, value);
+        }
+      }
+      assert(low >= 126 && high <= 129, 'σ=' + sigma + ' 仍有明暗条纹，像素范围 ' + low + '–' + high);
+    }
+  }, { background: `#version 300 es
+    precision highp float;
+    out vec4 color;
+    void main() {
+      vec2 p = gl_FragCoord.xy;
+      vec3 phase = vec3(0.47 * p.x, 0.30 * p.y, dot(p, vec2(0.12, 0.09)));
+      color = vec4(0.5 + 0.46 * cos(6.2831853 * phase), 1.0);
+    }` });
+
+  await test('连续波纹按给定 σ 衰减，低对比渐变保留原图的色阶宽度', g => {
+    Object.assign(g.rect, { x: w / 2, y: h / 2, w: 356, h: 228, radius: 16 });
+    Object.assign(g.params, { tint: 0, dist: 0, disp: 0 });
+    for (const sigma of [0.5, 1.5, 3, 3.5, 3.75, 4, 8, 15.75, 16, 16.25, 24]) {
+      g.params.blur = sigma;
+      g.render(0, w, h);
+      const frame = pixels();
+      const omega = 2 * Math.PI / 64, amplitude = 100 * Math.exp(-0.5 * (sigma * omega) ** 2);
+      for (let x = 82; x < 302; x++) {
+        const i = 4 * (128 * w + x);
+        const expected = 128 + amplitude * Math.cos((x + 0.5) * omega);
+        assert(Math.abs(frame[i] - expected) <= 2, '波纹的衰减偏离高斯 σ=' + sigma);
+        // G 每 24 像素增加一色阶；卷积后的阶梯边界应留在原位置附近。
+        if (sigma <= 16 && x % 24 >= 2 && x % 24 <= 21) {
+          assert(frame[i + 1] === 100 + Math.floor(x / 24), '磨砂在渐变上引入额外分段，σ=' + sigma);
+        }
+      }
+    }
+  }, { background: `#version 300 es
+    precision highp float;
+    out vec4 color;
+    void main() {
+      float x = gl_FragCoord.x;
+      color = vec4((128.0 + 100.0 * cos(x * 6.2831853 / 64.0)) / 255.0,
+                   (100.0 + floor(x / 24.0)) / 255.0, 0.0, 1.0);
+    }` });
+
+  await test('改变磨砂时，对折线两侧的折射位置保持标定', g => {
+    Object.assign(g.rect, { x: 170.25, y: 128.5, w: 170, h: 112, radius: 38 });
+    g.params.tint = 0;
+    const sigmas = [1.5, 2.5, 3.5, 4, 16];
+    // 3791f02 的 RG 坡度记录折射位置，容许两级 RGBA8 舍入误差。
+    const samples = [
+      [87, 128, 76, 123], [92, 128, 73, 128], [101, 128, 70, 128], [109, 128, 72, 128],
+      [118, 128, 77, 128], [106, 87, 76, 97], [97, 95, 73, 104], [169, 116, 113, 114],
+    ];
+    for (const sigma of sigmas) {
+      g.params.blur = sigma;
+      g.render(0, w, h);
+      const frame = pixels();
+      for (const [x, y, r, green] of samples) {
         const offset = (y * w + x) * 4;
-        const ok = [r, green, blue[index]].every((value, ch) => Math.abs(frame[offset + ch] - value) <= 2);
+        const ok = Math.abs(frame[offset] - r) <= 2 && Math.abs(frame[offset + 1] - green) <= 2;
         assert(ok, '磨砂 σ=' + sigma + ' 在 (' + x + ',' + y + ') 超出像素容差');
+      }
+    }
+  });
+
+  await test('封面式细曲线平移一个像素后，玻璃中央和弯折处的亮度一致', g => {
+    const art = document.createElement('canvas');
+    art.width = w;
+    art.height = h;
+    const ctx = art.getContext('2d');
+    ctx.fillStyle = '#ffdf98';
+    ctx.fillRect(0, 0, w, h);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#214458';
+    for (let y = 60; y <= 190; y += 7) {
+      ctx.beginPath();
+      for (let x = 0; x <= w; x++) ctx.lineTo(x, y + 3 * Math.sin(x / 24 + y / 64));
+      ctx.stroke();
+    }
+    const original = ctx.getImageData(0, 0, w, h);
+    Object.assign(g.rect, { x: 192, y: 128, w: 290, h: 86, radius: 42 });
+    Object.assign(g.params, { tint: 0, blur: 3 });
+    g.setBackground(art);
+    g.render(0, w, h);
+    const before = pixels();
+    ctx.putImageData(original, 1, 1);
+    g.rect.x++;
+    g.rect.y--;
+    g.setBackground(art);
+    g.render(0, w, h);
+    const after = pixels();
+    for (let y = 86; y < 170; y++) {
+      for (let x = 99; x < 285; x++) {
+        const i = 4 * (y * w + x), j = 4 * ((y - 1) * w + x + 1);
+        for (let ch = 0; ch < 3; ch++) {
+          assert(Math.abs(before[i + ch] - after[j + ch]) <= 1, '移动后细线亮度改变于 ' + x + ',' + y);
+        }
+      }
+    }
+  });
+
+  await test('采样距离归零时曲率与色散不移动背景，微小距离连续过渡', g => {
+    Object.assign(g.rect, { x: 174, y: 126, w: 260, h: 174, radius: 24 });
+    Object.assign(g.params, { blur: 0.5, dist: 0, bend: 1, disp: 0, tint: 0 });
+    g.render(0, w, h);
+    const reference = pixels();
+    for (const fold of [1, 1.01, 2.6, 5]) {
+      Object.assign(g.params, { fold, bend: 10, disp: 4, dist: 0 });
+      g.render(0, w, h);
+      assert(equal(reference, pixels()), '零距离仍随曲率移动，fold=' + fold);
+      g.params.dist = 0.01;
+      g.render(0, w, h);
+      assert(pixels().every((v, i) => Math.abs(v - reference[i]) <= 3), '接近零距离时画面跳变');
+    }
+  });
+
+  await test('动态背景仅在可见采样需要较粗纹理时生成 mipmap', g => {
+    const source = document.createElement('canvas');
+    source.width = w;
+    source.height = h;
+    const ctx = source.getContext('2d');
+    const panel = { x: 140, y: 136, w: 80, h: 70, blur: 1, tint: 0 };
+    g.rects.length = 0;
+    const start = counts.generateMipmap;
+    for (const color of ['red', 'lime', 'blue']) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, w, h);
+      g.setBackground(source);
+      g.render(0, w, h);
+    }
+    assert(pixels()[2] === 255, '仅显示背景时未呈现最新帧');
+    assert(counts.generateMipmap === start, '仅铺底时仍在为每帧生成 mipmap');
+    g.rects.push(panel);
+    g.render(0, w, h);
+    assert(counts.generateMipmap === start, '基级采样仍生成 mipmap');
+    panel.blur = 4;
+    g.render(0, w, h);
+    g.render(0, w, h);
+    assert(counts.generateMipmap === start, '同分辨率的原生磨砂仍生成 mipmap');
+    assert(pixels()[4 * (136 * w + 140) + 2] === 255, '提升纹理过滤后画面异常');
+    panel.blur = 0.5;
+    source.width = w * 3;
+    source.height = h * 3;
+    ctx.fillStyle = 'red';
+    ctx.fillRect(0, 0, source.width, source.height);
+    g.setBackground(source);
+    g.render(0, w, h);
+    assert(counts.generateMipmap === start + 1, '高分辨率外部背景遗漏了预滤波');
+    source.width = w / 2;
+    source.height = h / 2;
+    ctx.fillStyle = 'lime';
+    ctx.fillRect(0, 0, source.width, source.height);
+    g.setBackground(source);
+    g.render(0, w, h);
+    assert(counts.generateMipmap === start + 1 && pixels()[1] === 255, '外部纹理变小时读取了旧级别');
+    panel.rim = panel.envProj = 1;
+    g.render(0, w, h);
+    assert(counts.generateMipmap === start + 2, '遗漏了环境投影的预滤波');
+  });
+
+  await test('外部图像横纵缩放不同时，磨砂仍按画布像素计量', g => {
+    Object.assign(g.rect, { x: w / 2, y: h / 2, w: 310, h: 190, radius: 20 });
+    Object.assign(g.params, { dist: 0, tint: 0 });
+    const stripes = document.createElement('canvas');
+    for (const horizontal of [true, false]) {
+      const reference = [];
+      for (const scale of [1, 4]) {
+        stripes.width = horizontal ? w * scale : w;
+        stripes.height = horizontal ? h : h * scale;
+        const ctx = stripes.getContext('2d');
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, stripes.width, stripes.height);
+        ctx.fillStyle = '#fff';
+        for (let k = 0; k < (horizontal ? h : w); k += 16) {
+          if (horizontal) ctx.fillRect(0, k, stripes.width, 8);
+          else ctx.fillRect(k, 0, 8, stripes.height);
+        }
+        g.setBackground(stripes);
+        for (const [i, sigma] of [1.5, 4, 16].entries()) {
+          g.params.blur = sigma;
+          g.render(0, w, h);
+          const frame = pixels();
+          if (scale === 1) reference[i] = frame;
+          else assert(frame.every((v, j) => Math.abs(v - reference[i][j]) <= 1),
+            '垂直于条纹的磨砂随图像尺寸改变，σ=' + sigma);
+        }
+      }
+    }
+  });
+
+  await test('外部图像轻微非等比缩小与单轴缩小时均不出现摩尔纹', g => {
+    Object.assign(g.params, { dist: 0, disp: 0, tint: 0, blur: 0.5 });
+    const src = document.createElement('canvas');
+    for (const [sw, sh, period, cw, ch] of [
+      [768, 512, 1, 384, 257],
+      [768, 512, 2, 192, 129],
+      [384, 512, 1, 384, 257],
+    ]) {
+      src.width = sw;
+      src.height = sh;
+      const ctx = src.getContext('2d'), img = ctx.createImageData(sw, sh);
+      for (let y = 0; y < sh; y++) {
+        const v = (Math.floor(y / period) & 1) ? 255 : 0;
+        for (let x = 0; x < sw; x++) {
+          const i = 4 * (y * sw + x);
+          img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+          img.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      Object.assign(g.rect, { x: cw / 2, y: ch / 2, w: Math.round(cw * 0.6), h: Math.round(ch * 0.7), radius: 10 });
+      g.setBackground(src);
+      g.render(0, cw, ch);
+      const frame = pixels();
+      let low = 255, high = 0;
+      const cx = Math.floor(cw / 2), padY = Math.ceil(ch * 0.25);
+      for (let y = padY; y < ch - padY; y++) {
+        const v = frame[4 * (y * cw + cx)];
+        low = Math.min(low, v);
+        high = Math.max(high, v);
+      }
+      assert(high - low <= 8, '缩小重采样出现摩尔纹 ' + sw + '×' + sh + '→' + cw + '×' + ch + '，范围 ' + low + '–' + high);
+    }
+  });
+
+  await test('小面板只重采样局部背景，同一帧内的多面板共享结果', g => {
+    const stageW = 640, stageH = 384;
+    const src = document.createElement('canvas');
+    src.width = 400;
+    src.height = 320;
+    const ctx = src.getContext('2d');
+    const panel = { x: 220, y: 170, w: 68, h: 42, dist: 9, blur: 4, tint: 0 };
+    g.rects.splice(0, 1, panel, { ...panel, x: 295, y: 150 });
+    const areas = [];
+    const draw = gl.drawArrays;
+    gl.drawArrays = (...args) => {
+      const program = gl.getParameter(gl.CURRENT_PROGRAM);
+      if (gl.getUniformLocation(program, 'uCount')) {
+        const [, , vw, vh] = gl.getParameter(gl.VIEWPORT);
+        areas.push(vw * vh);
+      }
+      return draw(...args);
+    };
+    try {
+      for (const [i, color] of ['red', 'lime', 'blue'].entries()) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, src.width, src.height);
+        const frame = typeof VideoFrame === 'function' ? new VideoFrame(src, { timestamp: 16667 * i }) : src;
+        try {
+          g.setBackground(frame);
+          g.render(0, stageW, stageH);
+          const sample = new Uint8Array(4);
+          gl.readPixels(panel.x, panel.y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, sample);
+          assert(sample[i] > 245 && sample[(i + 1) % 3] < 10, '玻璃采样到旧视频帧');
+        } finally {
+          if (frame !== src) frame.close();
+        }
+      }
+      assert(areas.length === 3, '一帧中多块玻璃重复重采样背景');
+      assert(areas.every(n => n < stageW * stageH / 2), '只有小玻璃仍在重采样整张画布');
+      for (const x of [565, 350, 52, 450]) {
+        panel.x = x;
+        g.render(0, stageW, stageH);
+      }
+      assert(areas.length <= 4, '在同一张静态图片上拖动时反复重采样');
+      areas.length = 0;
+      Object.assign(panel, { x: 60, y: 48 });
+      Object.assign(g.rects[1], { x: 1220, y: 672 });
+      g.setBackground(src);
+      g.render(0, 1280, 720);
+      assert(areas.reduce((sum, n) => sum + n, 0) < 1280 * 720 / 3, '远处分离面板之间的空白区域仍在重采样');
+    } finally { gl.drawArrays = draw; }
+  });
+
+  await test('局部预滤波与全屏参考在奇偶尺寸、贴边拖动及不同磨砂下对齐', g => {
+    const src = document.createElement('canvas');
+    src.width = 373;
+    src.height = 203;
+    const ctx = src.getContext('2d'), input = ctx.createImageData(src.width, src.height);
+    for (let i = 0; i < input.data.length; i += 4) {
+      const x = i / 4 % src.width, y = Math.floor(i / (4 * src.width));
+      input.data.set([(x * 31 + y * 13) % 256, (x ^ y) % 7 < 3 ? 246 : 8, (y * 5) % 256, 255], i);
+    }
+    ctx.putImageData(input, 0, 0);
+    const lens = { x: 180.5, y: 110.25, w: 84, h: 50, dist: 16, tint: 0, radius: 12 };
+    g.rects.splice(0, 1, lens);
+    for (const [sw, sh] of [[512, 320], [511, 319], [512, 317]]) {
+      for (const [sigma, x, y] of [[0.5, 190.25, 100], [1.5, 4.75, 71], [3.5, sw - 8, 111.5], [16, 194.25, sh - 14]]) {
+        Object.assign(lens, { blur: sigma, x, y });
+        g.setBackground(src);
+        g.render(0, sw, sh);
+        const local = pixels();
+        // 角落面板以全屏范围取样，外形只覆盖左下角四个像素宽的区域。
+        g.rects.push({ x: 2, y: 2, w: 4, h: 4, dist: 2 * Math.max(sw, sh), blur: sigma });
+        g.setBackground(src);
+        g.render(0, sw, sh);
+        const reference = pixels();
+        g.rects.length = 1;
+        const left = Math.max(0, Math.floor(x - lens.w / 2 - 2)), right = Math.min(sw, Math.ceil(x + lens.w / 2 + 2));
+        const bottom = Math.max(0, Math.floor(y - lens.h / 2 - 2)), top = Math.min(sh, Math.ceil(y + lens.h / 2 + 2));
+        for (let row = bottom; row < top; row++) {
+          for (let i = 4 * (sw * row + left); i < 4 * (sw * row + right); i++) {
+            assert(Math.abs(local[i] - reference[i]) <= 1, '局部 mip 偏离参考，画布 ' + sw + '×' + sh + '，σ=' + sigma);
+          }
+        }
       }
     }
   });
@@ -159,6 +455,144 @@ async function run() {
     }
   });
 
+  await test('小幅拖动复用磨砂，离屏面板跳过卷积', g => {
+    Object.assign(g.rect, { x: 150, y: 128, w: 88, h: 60, blur: 3.5, dist: 18 });
+    g.render(0, w, h);
+    const start = counts.drawArrays;
+    for (let i = 0; i < 8; i++) {
+      g.rect.x++;
+      g.render(0, w, h);
+    }
+    assert(counts.drawArrays - start === 16, '连续小幅拖动重复卷积');
+    const moved = pixels();
+    g.render(0, w - 1, h);
+    g.render(0, w, h);
+    assert(pixels().every((v, i) => Math.abs(v - moved[i]) <= 1), '缓存与冷绘制的像素不一致');
+    g.rect.x = -500;
+    const offscreen = counts.drawArrays;
+    g.render(0, w, h);
+    assert(counts.drawArrays === offscreen + 1, '离屏面板仍在绘制');
+  });
+
+  await test('深色玻色匹配五组 macOS 样本', g => {
+    const swatch = document.createElement('canvas');
+    swatch.width = swatch.height = 1;
+    const ctx = swatch.getContext('2d');
+    g.params.tint = -1;
+    const center = ((h / 2) * w + w / 2) * 4;
+    for (const [input, target] of [
+      [[255,255,255], [176,176,176]], [[0,0,0], [12,12,12]], [[115,115,115], [99,99,99]],
+      [[217,34,41], [229,0,23]], [[49,229,115], [0,182,58]],
+    ]) {
+      ctx.fillStyle = 'rgb(' + input.join(',') + ')';
+      ctx.fillRect(0, 0, 1, 1);
+      g.setBackground(swatch);
+      g.render(0, w, h);
+      const frame = pixels();
+      assert(target.every((v, i) => Math.abs(frame[center + i] - v) <= 1), '玻色偏离样本 ' + input);
+    }
+  });
+
+  {
+    const overlay = document.createElement('canvas');
+    const glass = createLiquidGlass(overlay, { background, transparent: true });
+    try {
+      Object.assign(glass.rect, { x: 100, y: 100, w: 80, h: 70 });
+      glass.render(0, 200, 200);
+      const ctx = overlay.getContext('webgl2');
+      const rgba = new Uint8Array(4);
+      for (const [x, y, alpha] of [[100,100,255], [5,5,0], [61,66,0]]) {
+        ctx.readPixels(x, y, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, rgba);
+        assert(rgba[3] === alpha, '透明画布覆盖范围错误');
+      }
+      lines.push('✓ 透明画布保留玻璃外的零 alpha');
+    } finally { glass.dispose(); }
+  }
+
+  await test('独立面板改变玻色不使远处重叠组重新卷积', g => {
+    g.nested = true;
+    g.rects.splice(0, 1, ...[70, 267, 285].map(x => ({
+      x, y: 124, w: 50, h: 42, dist: 8, blur: 2, bevel: 10,
+    })));
+    g.render(0, w, h);
+    const before = counts.drawArrays;
+    g.rects[0].tint = -1;
+    g.render(0, w, h);
+    assert(counts.drawArrays - before <= 3, '独立面板改变时重算了远处的下层');
+    const cached = pixels();
+    g.render(0, w - 1, h);
+    g.render(0, w, h);
+    assert(equal(cached, pixels()), '独立面板合成与冷绘制不一致');
+  });
+
+  await test('两组独立叠放共享层间纹理，局部更新只影响相交组', g => {
+    g.nested = true;
+    const [a, c, b, d] = [54, 295, 76, 317].map(x => ({
+      x, y: 120, w: 48, h: 46, radius: 12, dist: 9, blur: 2, bevel: 8,
+    }));
+    g.rects.splice(0, 1, a, c, b, d);
+    const created = counts.createTexture;
+    g.render(0, w, h);
+    assert(counts.createTexture - created === 6, '两对叠放应共享一张层间纹理');
+    const before = pixels();
+    const draws = counts.drawArrays;
+    a.tint = -1;
+    g.render(0, w, h);
+    assert(counts.drawArrays - draws <= 6, '修改左侧玻色导致远处玻璃重复卷积或合成');
+    const edited = pixels();
+    assert(!equal(before, edited), '下层变色未生效');
+    for (let y = 0; y < h; y++) {
+      const start = 4 * (y * w + w / 2), end = 4 * (y + 1) * w;
+      assert(equal(before.subarray(start, end), edited.subarray(start, end)), '右侧像素受左侧更新影响');
+    }
+    for (const edit of [() => { a.x += 11.5; }, () => { c.x = a.x + 5; }, () => { g.rects.reverse(); }]) {
+      edit();
+      g.render(0, w, h);
+      const warm = pixels();
+      g.render(0, w - 1, h);
+      g.render(0, w, h);
+      assert(equal(warm, pixels()), '移动、组间合并或重排后画面与冷绘制不同');
+    }
+  });
+
+  await test('仅上层采样足迹决定依赖，叠放解除时归还全屏纹理', g => {
+    g.nested = true;
+    const strong = { x: 88, y: 122, w: 52, h: 64, dist: 105, bevel: 28, blur: 2 };
+    const weak = { x: 201, y: 122, w: 50, h: 60, dist: 4, bevel: 8, blur: 1 };
+    g.rects.splice(0, 1, strong, weak);
+    const cold = counts.createTexture;
+    g.render(0, w, h);
+    assert(counts.createTexture - cold === 3, '下层大位移导致无关上层分配全屏纹理');
+    const separate = pixels();
+    g.nested = false;
+    g.render(0, w, h);
+    assert(equal(separate, pixels()), '无光学依赖的玻璃与平面合成不同');
+    g.nested = true;
+    g.rects.reverse();
+    const previous = counts.createTexture;
+    g.render(0, w, h);
+    assert(counts.createTexture === previous + 1, '上层大位移的采样路径被错误排除');
+    const released = counts.deleteTexture;
+    strong.x = weak.x + 320;
+    g.render(0, w, h);
+    assert(counts.deleteTexture > released, '空闲的全屏层间纹理未释放');
+  });
+
+  await test('先绘的玻璃不会读到随后才出现的远处面板', g => {
+    g.nested = true;
+    const rect = { x: 54, y: 128, w: 52, h: 64, radius: 8, dist: 4, bevel: 8, blur: 1, tint: 0 };
+    g.rects.splice(0, 1, { ...rect, x: 48 }, { ...rect, dist: 158, fold: 3, bevel: 18 });
+    g.render(0, w, h);
+    const before = pixels();
+    g.rects.push({ ...rect, x: 170, w: 76, tint: -1 }, { ...rect, x: 182, tint: 1 });
+    g.render(0, w, h);
+    const after = pixels();
+    for (let y = 90; y < 170; y++) {
+      const left = 4 * (y * w + 25), right = 4 * (y * w + 85);
+      assert(equal(before.subarray(left, right), after.subarray(left, right)), '下层提前看到了后绘玻璃');
+    }
+  });
+
   await test('静态场景零重复绘制，直接修改原对象与显式失效均可唤醒', async g => {
     const r = { x: 80, y: 90, w: 40, h: 46 };
     g.rects.splice(0, 1, r);
@@ -194,8 +628,189 @@ async function run() {
     await nextFrame();
     await nextFrame();
     assert(counts.drawArrays > draws, '动画背景停止');
-  }, { background: background.replace('out vec4 color;', 'uniform float uTime; out vec4 color;')
-    .replace('grid, 1.0', 'grid * abs(sin(uTime)), 1.0') });
+  }, { background: animatedBackground });
+
+  await test('动态背景上的玻璃滑出画布时，两趟磨砂只覆盖可见采样区', g => {
+    const sw = 768, sh = 384;
+    Object.assign(g.rect, { x: 380, y: 190, w: 280, h: 110, radius: 32, dist: 18, blur: 3 });
+    const draw = gl.drawArrays;
+    let area = 0;
+    gl.drawArrays = (...args) => {
+      if (gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), 'uTapCount')) {
+        const [, , vw, vh] = gl.getParameter(gl.VIEWPORT);
+        area += vw * vh;
+      }
+      return draw(...args);
+    };
+    try {
+      g.render(0, sw, sh);
+      const centered = area, allocations = counts.texImage2D;
+      for (let i = 0; i < 8; i++) {
+        area = 0;
+        g.rect.x = -136 + i;
+        g.render(300 + 100 * i, sw, sh);
+        assert(area > 0 && area < centered / 4, '玻璃只露一条边时仍按整块面板卷积');
+      }
+      assert(counts.texImage2D === allocations, '逐像素拖动时重新分配了磨砂纹理');
+    } finally { gl.drawArrays = draw; }
+  }, { background: animatedBackground });
+
+  await test('宽核贴边磨砂的横趟完整覆盖纵趟抽头，且离屏重采样与磨砂关闭混合', g => {
+    const sw = 512, sh = 512;
+    const draw = gl.drawArrays;
+    let horiz = null;
+    gl.drawArrays = (...args) => {
+      const program = gl.getParameter(gl.CURRENT_PROGRAM);
+      const tapLoc = gl.getUniformLocation(program, 'uTapCount');
+      if (tapLoc || gl.getUniformLocation(program, 'uCount')) {
+        assert(!gl.isEnabled(gl.BLEND), '离屏重采样或磨砂阶段仍开启混合');
+      }
+      if (tapLoc) {
+        const [, vy, , vh] = gl.getParameter(gl.VIEWPORT);
+        const [stepX, stepY] = gl.getUniform(program, gl.getUniformLocation(program, 'uStep'));
+        const [, oy] = gl.getUniform(program, gl.getUniformLocation(program, 'uOffset'));
+        if (stepX > 0) {
+          horiz = { y: vy, h: vh, oy };
+        } else if (stepY > 0 && horiz) {
+          const count = gl.getUniform(program, tapLoc);
+          const [maxTap] = gl.getUniform(program, gl.getUniformLocation(program, 'uTaps[' + (count - 1) + ']'));
+          const [, resH] = gl.getUniform(program, gl.getUniformLocation(program, 'uRes'));
+          const [, maxV] = gl.getUniform(program, gl.getUniformLocation(program, 'uMaxUV'));
+          const reach = stepY * maxTap;
+          if (horiz.oy + horiz.y > 0) {
+            assert(vy + 0.5 + oy - reach >= horiz.y + 0.5, '纵趟向下越过横趟写入范围');
+          }
+          assert(Math.abs(maxV * resH - (horiz.y + horiz.h - 0.5)) <= 1e-3, '纵趟 uMaxUV.y 未对齐横趟写入上界');
+          if (horiz.oy + horiz.y + horiz.h < sh) {
+            assert(vy + vh - 0.5 + oy + reach <= horiz.y + horiz.h - 0.5, '纵趟向上越过横趟写入范围');
+          }
+          horiz = null;
+        }
+      }
+      return draw(...args);
+    };
+    try {
+      for (const sigma of [32.1, 64.1]) {
+        for (const y of [480, 32]) {
+          Object.assign(g.rect, { x: 256, y, w: 100, h: 100, dist: 0, blur: sigma, tint: 0 });
+          g.render(100 * sigma + y, sw, sh);
+        }
+      }
+      const img = document.createElement('canvas');
+      img.width = 300;
+      img.height = 200;
+      g.setBackground(img);
+      Object.assign(g.rect, { x: 256, y: 256, w: 100, h: 100, blur: 4 });
+      g.render(0, sw, sh);
+    } finally { gl.drawArrays = draw; }
+  }, { background: animatedBackground });
+
+  {
+    const overlay = document.createElement('canvas');
+    const g = createLiquidGlass(overlay, { transparent: true, background: animatedBackground });
+    const ctx = overlay.getContext('webgl2'), sw = 641, sh = 381;
+    const draw = ctx.drawArrays.bind(ctx);
+    let full = false, area = 0;
+    ctx.drawArrays = (...args) => {
+      if (ctx.getUniformLocation(ctx.getParameter(ctx.CURRENT_PROGRAM), 'uTime')) {
+        const [, , vw, vh] = ctx.getParameter(ctx.VIEWPORT);
+        area += vw * vh;
+        if (full) ctx.viewport(0, 0, sw, sh);
+      }
+      return draw(...args);
+    };
+    const frame = (now, reference) => {
+      full = reference;
+      g.render(now, sw, sh);
+      const rgba = new Uint8Array(sw * sh * 4);
+      ctx.readPixels(0, 0, sw, sh, ctx.RGBA, ctx.UNSIGNED_BYTE, rgba);
+      return rgba;
+    };
+    try {
+      Object.assign(g.rect, { x: 70, y: 88, w: 66, h: 46, radius: 16, blur: 3, dist: 12 });
+      g.rects.push({ ...g.rect, x: 547, y: 295 });
+      for (const [n, edit] of [
+        () => {}, () => { g.rect.x = -19; }, () => { g.rects[1].blur = 24; },
+        () => { Object.assign(g.rect, { x: 200, rim: 2, envProj: 1, bevel: 115 }); },
+      ].entries()) {
+        edit();
+        area = 0;
+        const time = 230 + n * 420;
+        const local = frame(time, false);
+        if (n < 2) assert(area > 0 && area < sw * sh / 2, '透明叠层为远离玻璃的像素执行了背景着色器');
+        assert(equal(local, frame(time, true)), '动画裁剪漏掉当前帧的折射、磨砂或环境取色');
+      }
+      assert(ctx.getError() === ctx.NO_ERROR, '透明动画背景产生 WebGL 错误');
+      lines.push('✓ 透明动画背景按玻璃取样范围绘制，移动、宽核和环境反光与全屏参考一致');
+    } finally { g.dispose(); }
+  }
+
+  {
+    const overlay = document.createElement('canvas');
+    const g = createLiquidGlass(overlay, { transparent: true, background: `#version 300 es
+      precision highp float;
+      uniform float uTime;
+      out vec4 color;
+      void main() {
+        if (uTime > 0.5) discard;
+        color = vec4(0.2, 0.6, 0.9, 1.0);
+      }` });
+    try {
+      Object.assign(g.rect, { x: 60, y: 72, w: 48, h: 42, radius: 12, tint: 0, dist: 0 });
+      g.render(0, 600, 144);
+      g.rect.x = 540;
+      g.render(1000, 600, 144);
+      const ctx = overlay.getContext('webgl2'), color = new Uint8Array(4);
+      ctx.readPixels(540, 72, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, color);
+      assert(color[0] === 51 && color[1] === 153 && ctx.getError() === ctx.NO_ERROR, 'discard 丢失先前画在玻璃外的背景像素');
+      lines.push('✓ 透明动画着色器使用 discard 时保留玻璃外的历史像素');
+    } finally { g.dispose(); }
+  }
+
+  await test('无可见玻璃时动画直接上屏，玻璃移回后恢复当前帧折射', g => {
+    const r = g.rect;
+    Object.assign(r, { x: -200, y: 120, w: 88, h: 60, blur: 3.5, dist: 18 });
+    const first = counts.drawArrays;
+    g.render(0, w, h);
+    const dark = pixels();
+    g.render(1300, w, h);
+    const lit = pixels();
+    assert(!equal(dark, lit), '空画布背景动画停止');
+    assert(counts.drawArrays === first + 2, '空画布动画仍有离屏绘制或铺底拷贝');
+    r.x = w / 2;
+    g.render(1300, w, h);
+    const withGlass = pixels();
+    assert(!equal(lit, withGlass), '玻璃移回后没有参与折射');
+    g.render(1300, w - 1, h);
+    g.render(1300, w, h);
+    assert(equal(withGlass, pixels()), '玻璃移回后使用了旧背景帧');
+  }, { background: animatedBackground });
+
+  {
+    const overlay = document.createElement('canvas');
+    overlay.style.cssText = 'width:120px;height:96px';
+    document.body.appendChild(overlay);
+    const g = createLiquidGlass(overlay, { transparent: true, background: animatedBackground });
+    const ctx = overlay.getContext('webgl2');
+    let draws = 0, clears = 0;
+    for (const name of ['drawArrays', 'clear']) {
+      const fn = ctx[name].bind(ctx);
+      ctx[name] = (...args) => { if (name === 'clear') clears++; else draws++; return fn(...args); };
+    }
+    try {
+      Object.assign(g.rect, { x: -200, y: 50, w: 40, h: 30 });
+      g.start({ onDemand: true });
+      for (let i = 0; i < 4; i++) await nextFrame();
+      assert(draws === 0 && clears === 1, '透明画布在玻璃移出后继续绘制或清屏');
+      g.rect.x = 60;
+      g.invalidate();
+      await nextFrame();
+      const visibleDraws = draws;
+      await nextFrame();
+      assert(visibleDraws > 0 && draws > visibleDraws, '玻璃移回后动画未重新启动');
+      lines.push('✓ 空透明叠层在按需模式休眠，玻璃移回时唤醒动画');
+    } finally { g.dispose(); overlay.remove(); }
+  }
 
   await test('WebGL 上下文恢复后保留外部背景、面板和玻色', async g => {
     const ext = gl.getExtension('WEBGL_lose_context');

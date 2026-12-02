@@ -76,79 +76,41 @@ vec3 chromaExpand(vec3 c, float hi, float lo) {
   return vec3(lum) + dev * mix(vec3(lo), vec3(hi), step(0.0, dev));
 }
 
-void main() {
-  vec2 frag = gl_FragCoord.xy;
-  vec2 rel = frag - uRect.xy;
-  float rad = min(uRadius, min(uRect.z, uRect.w) - 1.0);
-  float sd = sdRoundRect(rel, uRect.zw, rad);
-
-  // ±0.5 设备像素形成轮廓覆盖带；体外提前退出以避免轮廓指数溢出。
-  const float fth = 0.5;
-  if (sd > fth) {
-    // 预乘模式：底上已有画面（下层玻璃/背景），体外无增量可加
-    outColor = uPremult > 0.5 ? vec4(0.0) : vec4(textureLod(uBg, frag / uRes, 0.0).rgb, 1.0);
-    return;
-  }
-
-  // 方向场取加宽圆角的梯度（radDir = rad + 环宽）——只消角部中轴的梯度折痕，
-  // 不参与轮廓形状。注意：倒像场深度必须取**真实边缘 SDF**——它的等深轮廓是
-  // 可见边缘的精确内缩（角圆心恒同一点），与边缘永远同心；若用加宽 SDF 的
-  // 深度，轮廓圆心随 radDir 漂移、且先于真实半径触钳，大圆角下调到 60-80
-  // 会出现边缘折线、形状冻结。
-  float radDir = min(rad + uBevel, min(uRect.z, uRect.w) - 0.5);
-  vec2 n2d = rectNormal(rel, uRect.zw, radDir);
-  vec2 inward = -n2d;
-
-  float depth = -sd;                    // 真实入侵深度 px（轮廓 = 边缘同心内缩）
-  float B = max(uBevel, 1.0);
-  float t = clamp(depth / B, 0.0, 1.0);
-
-  // ── 对折位移场（核心机制）──
-  // 显示深度 x → 采样深度 s(x) = x + 位移。位移外缘最大（= 采样距离）、
-  // 向内归零。衰减够陡时 s 在环内出现极小值（对折点）：外侧半环倒序成像
-  //（倒像），对折点处条纹折返。折返顶点是二次曲率拱（曲率缩放，见下），
-  // 条纹在对折线两侧弯出缓 U。注意：倒像陡度 ≤1 或 采样距离×陡度 ≤ 环宽
-  // 时对折点消失，退化为纯单调映射。
-  // 折射几何与磨砂解耦：对折线固定于环深 d0，不随磨砂变化。磨砂是散射，
-  // 均匀作用于折射后的画面；细纹理在高磨砂下的残影来自压缩区欠采样，
-  // 由源头低通消除，不修改折射场。
-  float fold = uFold;
-  // 端点软化 w²/(w+ε)：裸幂 (1−t)^fold 在环内界 (t=1) 处二阶导发散
-  //（fold<2 时），界面留下可见接缝；w≫ε 处与 w 几乎一致，w→0 时 ~w²，
-  // 整场以 C² 接入平面玻璃区。ε 取亚像素。
-  float eps = 0.004;
-  float w = max(1.0 - t, 0.0);
-  float wr = w * w / (w + eps);
-  float sRaw = depth + uDist * pow(wr, fold);
-  // d(wr)/dw = w(w+2ε)/(w+ε)² —— 顺手带上，斜率解析可读
-  float wrSlope = w * (w + 2.0 * eps) / ((w + eps) * (w + eps));
-  float sRawPrime = 1.0 - uDist * fold * pow(max(wr, 1e-5), fold - 1.0) * wrSlope / B;
-
-  // 外侧四分之一椭圆由边界位移和折点深度确定，内外两臂在极小值处切向连续。
+// 返回沿法线的采样位移和采样深度对显示深度的导数。磨砂不改变折点。
+vec2 foldMap(float depth) {
+  if (uDist == 0.0) return vec2(0.0, 1.0);
   float d0 = uFoldShape.x;
   float sMin = uFoldShape.y;
-  float V = uFoldShape.z;
-  float du0 = max(d0, 1e-3);
-  float ue = clamp((d0 - depth) / du0, 0.0, 1.0);
-  float ue2 = min(ue * ue, 0.999);
-  float sOuter = sMin + V * (1.0 - sqrt(1.0 - ue2));
-  float sOuterPrime = -V * ue / (du0 * sqrt(1.0 - ue2));   // 负：外侧倒序
+  if (d0 > 0.0 && depth < d0) {
+    // 外臂是四分之一椭圆。端点的有限斜率限定 RGSS 的采样足迹。
+    float span = uFoldShape.z;
+    float du = max(d0, 1e-3);
+    float u = clamp((d0 - depth) / du, 0.0, 1.0);
+    float arc = sqrt(1.0 - min(u * u, 0.999));
+    return vec2(sMin + span * (1.0 - arc) - depth, -span * u / (du * arc));
+  }
 
-  // 内侧曲率缩放保留折点的二次项，远离折点时 tanh 平滑趋向原始映射。
-  float a = uInnerScale;
-  float bend = uFoldShape.w;
-  float x = sRaw - sMin;
-  float ug = x / bend;
-  float th = tanh(ug);
-  float sInner = sMin + x * (a + (1.0 - a) * th);
-  float soften = a + (1.0 - a) * (th + ug * (1.0 - th * th));
-  float sInnerPrime = sRawPrime * soften;
+  // w²/(w+ε) 使位移和斜率在环的内边界平滑衔接平面。
+  float bevel = max(uBevel, 1.0);
+  float w = 1.0 - clamp(depth / bevel, 0.0, 1.0);
+  const float eps = 0.004;
+  float wr = w * w / (w + eps);
+  float shift = uDist * pow(wr, uFold);
+  float wrSlope = w * (w + 2.0 * eps) / ((w + eps) * (w + eps));
+  float slope = 1.0 - uDist * uFold * pow(max(wr, 1e-5), uFold - 1.0) * wrSlope / bevel;
+  if (d0 == 0.0) return vec2(shift, slope);
 
-  // 外侧用椭圆弧、内侧用曲率缩放——顶点处两侧都是水平切线，C¹ 会师
-  float sMap = depth < d0 ? sOuter : sInner;
-  float sPrime = depth < d0 ? sOuterPrime : sInnerPrime;
-  float shift = sMap - depth;
+  // 内臂在折点处缩放曲率，远离折点时恢复原始映射。
+  float scale = uInnerScale;
+  float x = depth + shift - sMin;
+  float u = x / uFoldShape.w;
+  float th = tanh(u);
+  float mapped = sMin + x * (scale + (1.0 - scale) * th);
+  float derivative = scale + (1.0 - scale) * (th + u * (1.0 - th * th));
+  return vec2(mapped - depth, slope * derivative);
+}
 
+vec3 refractColor(vec2 frag, vec2 inward, float shift, float sPrime) {
   // 沿同一法向分离 RGB 采样点，蓝通道的位移最大。
   float disp = uDisp * 0.02;
   vec2 spR = frag + inward * shift * (1.0 - disp);
@@ -164,7 +126,7 @@ void main() {
   //（源侧被 |s′| 拉伸的矩形）用 RGSS 4 点旋转网格取样，等价盒式超采样，
   // 曲线边缘无阶梯。|s′−1| 较小的平坦区退化为单次采样。
   float fp = clamp(sPrime, -6.0, 6.0);   // 足迹拉伸（极值钳幅，外缘交轮廓光管）
-  bool split = uDisp >= 0.001;           // 色散开=三通道分采样；关=同点一次取样
+  bool split = uDisp >= 0.001 && shift != 0.0;           // 色散开=三通道分采样；关=同点一次取样
   vec3 col;
   if (abs(fp - 1.0) > 0.2) {
     col = vec3(0.0);
@@ -186,19 +148,51 @@ void main() {
              sampleSoft(spB).b)
       : sampleSoft(spG);
   }
+  return col;
+}
+
+void main() {
+  vec2 frag = gl_FragCoord.xy;
+  vec2 rel = frag - uRect.xy;
+  float rad = min(uRadius, min(uRect.z, uRect.w) - 1.0);
+  float sd = sdRoundRect(rel, uRect.zw, rad);
+
+  // ±0.5 设备像素形成轮廓覆盖带；体外提前退出以避免轮廓指数溢出。
+  const float fth = 0.5;
+  if (sd > fth) {
+    // 预乘模式：底上已有画面（下层玻璃/背景），体外无增量可加
+    outColor = uPremult > 0.5 ? vec4(0.0) : vec4(textureLod(uBg, frag / uRes, 0.0).rgb, 1.0);
+    return;
+  }
+
+  float depth = -sd;
+  vec2 mapping = foldMap(depth);
+  float sPrime = mapping.y;
+  bool warped = mapping.x != 0.0 || abs(sPrime - 1.0) > 0.2;
+  vec2 n2d = vec2(0.0);
+  if (warped || (uRim != 0.0 && uEnvProj != 0.0)) {
+    // 加宽方向场的圆角以平滑中轴，折点深度仍取真实轮廓的 SDF。
+    float radDir = min(rad + uBevel, min(uRect.z, uRect.w) - 0.5);
+    n2d = rectNormal(rel, uRect.zw, radDir);
+  }
+  vec3 col = warped ? refractColor(frag, -n2d, mapping.x, sPrime) : sampleSoft(frag);
 
   // 玻色透过率（玻璃自色）。uTint：0 纯透明，+1 浅色模式，−1 深色模式；绝对值是强度。
   // 浅色（标定表）：白 254→228、黑 0→38、红(242,51,61)→(255,33,45)、
   //   绿(49,229,115)→(0,227,80)。两步：①灰阶响应 0.748·c+38/255（压高提低）；
   //   ②彩度向亮度两侧不对称扩张——亮侧 ×1.36、暗侧 ×2.09（彩底更鲜、暗通道下沉）。
-  // 深色（同法标定）：白 255→176、中灰 115→99、黑 0→12、红(217,34,41)→(229,0,23)、
-  //   绿(49,229,115)→(0,182,58)。两步：①灰阶幂调 0.047+0.643·c^0.8（压高更狠、
-  //   黑位微提，白/中灰/黑三点定线）；②彩度扩张——亮侧 ×1.8、暗侧 ×2.25
-  //（彩度两色取残差平衡；灰阶三点全中，彩色 ±10 上下）。
-  // 注意：系数是玻璃的光学响应，改任一系数即偏离上面的透过率表。
-  vec3 tinted = uTint >= 0.0
-    ? chromaExpand(col * 0.748 + vec3(38.0 / 255.0), 1.36, 2.09)
-    : chromaExpand(vec3(0.047) + pow(max(col, vec3(0.0)), vec3(0.8)) * 0.643, 1.8, 2.25);
+  // 深色灰阶由黑、中灰和白确定；以主通道领先次大通道的差值校正红绿样本。
+  // 等通道灰色的色差权重为零，浅色模式沿用独立的透过率标定。
+  vec3 tinted;
+  if (uTint < 0.0) {
+    vec3 grayCurve = vec3(0.047) + pow(max(col, vec3(0.0)), vec3(0.8)) * 0.643;
+    tinted = chromaExpand(grayCurve, 1.8, 2.25);
+    float red = max(col.r - max(col.g, col.b), 0.0);
+    float green = max(col.g - max(col.r, col.b), 0.0);
+    tinted += red * vec3(0.0620, -0.0131, 0.0500) + green * vec3(0.0, -0.1031, -0.0874);
+  } else {
+    tinted = chromaExpand(col * 0.748 + vec3(38.0 / 255.0), 1.36, 2.09);
+  }
   col = mix(col, tinted, clamp(abs(uTint), 0.0, 1.0));
 
   if (uRim != 0.0) {
@@ -233,40 +227,71 @@ void main() {
   }
 }`;
 
-// 磨砂预模糊：分离高斯，横纵各一趟（13 抽头 = 中心 ±6 对），σ/2 间距、±3σ 截断。
-// 离散和 Σwᵢ·f(x+i·d) 仅当 f 带限（平滑）时逼近真卷积；细线（≈2px）比抽头
-// 间距窄时会被离散抽头解成等间距亮斑（周期 = 间距）。故取样带预滤波 lod：
-// 盒宽 ≈ 2d = σ，由 mip 链的盒滤提供；无 mipmap 的源（层间合成纹理）
-// textureLod 钳到 0，调用方需先 generateMipmap。纵趟的源（横趟产物）同样
-// 无 mipmap、lod 钳 0——无须补充：横趟每次取样的 mip 盒滤各向同性，产物在
-// 两轴均已带限，纵趟抽头的输入已是带限内容。
-// 预滤波使有效核略微加宽（σ_eff≈1.04σ），视觉差异可忽略。
-// 输出全分辨率——半分辨率存在 ~1px 帐篷重建地板，σ 较小时模糊量受限。
-// 两趟 uv 步进同口径（σ/2 源像素折算），各向同性。
+// 原生网格上的卷积用一次线性查找合并相邻纹素的权重。
+const MAX_KERNEL_SIGMA = 16;
+const MAX_KERNEL_TAPS = Math.ceil(3 * MAX_KERNEL_SIGMA);
 const BLUR_FRAG = `#version 300 es
 precision highp float;
-uniform sampler2D uBg;
-uniform vec2 uRes;       // 输入纹理在画布中覆盖的尺寸
-uniform vec2 uOffset;    // 输出原点相对输入原点的设备像素偏移
-uniform vec2 uMaxUV;     // 中间纹理可复用较大存储，采样限于本趟写入的像素
-uniform vec2 uSpacing;   // 相邻抽头的 uv 步进（单轴）：σ/2 源像素折算
+uniform highp sampler2D uBg;
+uniform vec2 uRes;
+uniform vec2 uOffset;
+uniform vec2 uMaxUV;     // 临时纹理可比已写入的区域大
+uniform vec2 uStep;      // 当前轴的采样步长，单位为画布像素
+uniform float uLod;
+uniform float uCenter;
+uniform int uTapCount;
+uniform vec2 uTaps[${MAX_KERNEL_TAPS}]; // 正半轴位置、归一化权重
 out vec4 outColor;
 void main() {
-  vec2 uv = (gl_FragCoord.xy + uOffset) / uRes;
-  // 预滤波 lod：抽头间距（纹素口径）≈ 2×uSpacing×纹素数，盒宽取 2d
-  vec2 ts = vec2(textureSize(uBg, 0));
-  float lod = log2(max(max(uSpacing.x * ts.x, uSpacing.y * ts.y) * 2.0, 1.0));
-  vec3 acc = vec3(0.0);
-  float wsum = 0.0;
-  for (int i = -6; i <= 6; i++) {
-    float fi = float(i);
-    // 抽头位 = i·σ/2 → t = 位/σ = i/2，权重 exp(-t²/2) = exp(-i²/8)
-    float wgt = exp(-0.5 * (fi * 0.5) * (fi * 0.5));
-    acc += wgt * textureLod(uBg, min(uv + uSpacing * fi, uMaxUV), lod).rgb;
-    wsum += wgt;
+  vec2 pixel = gl_FragCoord.xy + uOffset;
+  vec3 color = textureLod(uBg, min(pixel / uRes, uMaxUV), uLod).rgb * uCenter;
+  for (int i = 0; i < uTapCount; i++) {
+    vec2 tap = uTaps[i];
+    vec2 d = uStep * tap.x;
+    color += tap.y * (textureLod(uBg, min((pixel + d) / uRes, uMaxUV), uLod).rgb
+                    + textureLod(uBg, min((pixel - d) / uRes, uMaxUV), uLod).rgb);
   }
-  outColor = vec4(acc / wsum, 1.0);
+  outColor = vec4(color, 1.0);
 }`;
+
+function kernelStep(sigma) {
+  let step = 2 ** Math.max(0, Math.ceil(Math.log2(sigma / MAX_KERNEL_SIGMA)));
+  while (sigma / step > MAX_KERNEL_SIGMA) step *= 2;
+  return step;
+}
+
+// 在每个区间对线性重建的信号做两点 Gauss–Legendre 积分，支持域在 ±3σ 截断。
+function gaussianKernel(sigma) {
+  const step = kernelStep(sigma);
+  const width = sigma / step;
+  const radius = Math.ceil(3 * width);
+  const weights = new Float64Array(radius + 1);
+  const delta = Math.sqrt(1 / 12);
+  const nodes = [0.5 - delta, 0.5 + delta];
+  let halfMass = 0;
+  for (let k = 0; k < radius; k++) {
+    const span = Math.min(1, 3 * width - k);
+    for (const node of nodes) {
+      const t = span * node;
+      const mass = span * Math.exp(-0.5 * ((k + t) / width) ** 2);
+      weights[k] += mass * (1 - t);
+      weights[k + 1] += mass * t;
+      halfMass += mass;
+    }
+  }
+  // 步长大于一时，两点之间隔有其他纹素，硬件线性插值无法合并这对权重。
+  const group = step === 1 ? 2 : 1;
+  const taps = new Float32Array(2 * Math.ceil(radius / group));
+  for (let i = 0; i < taps.length; i += 2) {
+    const k = 1 + i / 2 * group;
+    const second = group === 2 ? (weights[k + 1] ?? 0) : 0;
+    const sum = weights[k] + second;
+    // 固定子纹素相位，同一像素在不同尺寸的临时纹理中使用相同的插值位置。
+    taps[i] = k + Math.round(256 * second / sum) / 256;
+    taps[i + 1] = sum / (2 * halfMass);
+  }
+  return { sigma, step, center: weights[0] / halfMass, taps };
+}
 
 // 铺底拷贝：把源纹理原样铺进目标（每像素一次采样）。玻璃 pass 只画包围盒，
 // 目标的其余部分由这一趟负责——玻璃着色器不处理无关像素。
@@ -277,6 +302,25 @@ uniform vec2 uRes;
 out vec4 outColor;
 void main() {
   outColor = textureLod(uBg, gl_FragCoord.xy / uRes, 0.0);
+}`;
+
+// 将外部源重采样到画布网格。共同缩小的级别由 mip 提供，剩余缩小量沿长轴积分。
+const RESAMPLE_FRAG = `#version 300 es
+precision highp float;
+uniform sampler2D uBg;
+uniform vec2 uRes;
+uniform vec2 uOrigin;  // 工作纹理左下角在画布中的位置
+uniform vec2 uStep;
+uniform float uLod;
+uniform int uCount;
+out vec4 outColor;
+void main() {
+  vec2 start = (gl_FragCoord.xy + uOrigin) / uRes - 0.5 * float(uCount - 1) * uStep;
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < uCount; i++) {
+    sum += textureLod(uBg, start + float(i) * uStep, uLod).rgb;
+  }
+  outColor = vec4(sum / float(uCount), 1.0);
 }`;
 
 function compile(gl, type, src) {
@@ -328,28 +372,35 @@ const DEFAULTS = {
 
 const OPTICS = Object.keys(DEFAULTS);
 const GEOMETRY = ['x', 'y', 'w', 'h'];
+const DRAG_MARGIN = 16;
 
 function foldShape(p) {
   const bevel = Math.max(p.bevel, 1);
   const fold = Math.max(p.fold, 1);
   const exponent = Math.max(fold - 1, 0.001);
-  const k = Math.min(10, Math.max(1, p.bend));
   const ratio = Math.min(1, bevel / Math.max(p.dist * fold, 0.001));
   const t0 = 1 - Math.pow(ratio, 1 / exponent);
   const depth = t0 * bevel;
+  // 折点刚出现时连续引入内臂曲率，避免从单调映射切入倒像时跳变。
+  const strength = Math.max(0, Math.min(1, p.dist * fold / bevel - 1));
+  const k = 1 + (Math.min(10, Math.max(1, p.bend)) - 1) * strength;
   const min = depth + p.dist * Math.pow(1 - t0, fold);
   return { depth, min, span: Math.max(p.dist - min, 0.5),
     length: Math.max(bevel * (1 - t0) * k / exponent, 0.5), scale: 1 / k };
 }
 
-function dependReach(p) {
-  return Math.max(p.dist, p.bevel + 12, 3 * Math.max(p.blur, 0.5) + 12) + 2;
+function deflection(p) {
+  return Math.abs(p.dist) * (1 + Math.abs(p.disp) * 0.02);
 }
 
-function overlap(a, b) {
-  const margin = dependReach(a.p) + dependReach(b.p);
-  return Math.abs(a.x - b.x) * 2 < a.w + b.w + margin * 2
-    && Math.abs(a.y - b.y) * 2 < a.h + b.h + margin * 2;
+function dependReach(p) {
+  const frost = deflection(p) + 5 * Math.max(p.blur, 0.5) + 8;
+  return p.rim && p.envProj ? Math.max(frost, Math.abs(p.bevel) + 20) : frost;
+}
+
+function samples(reader, writer) {
+  return Math.abs(reader.x - writer.x) < (reader.w + writer.w) / 2 + reader.reach
+    && Math.abs(reader.y - writer.y) < (reader.h + writer.h) / 2 + reader.reach;
 }
 
 function sourceSize(src) {
@@ -382,6 +433,8 @@ function sourceSize(src) {
  */
 export function createLiquidGlass(canvas, opts = {}) {
   const { transparent = false, background } = opts;
+  // discard 保留目标中的历史像素，面板移入时仍可读到先前在该处绘制的背景。
+  const cropAnimation = transparent && background && !/\bdiscard\b|##/.test(background.replace(/\\\r?\n/g, ''));
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: !!transparent, depth: false });
   if (!gl) throw new Error('需要 WebGL2');
   if (gl.getContextAttributes()?.alpha !== !!transparent) {
@@ -395,11 +448,12 @@ export function createLiquidGlass(canvas, opts = {}) {
   const layers = [];
   const softCache = new Map();
   let cachePixels = 0;
-  let vao, bg, scratch;
+  let vao, bg, scratch, alignedBg;
+  let layout;
   let external = null;
   let flipCanvas = null;
   let nested = !!opts.nested;
-  let serial = 0, bgRevision = 0;
+  let serial = 0;
   let width = 0, height = 0;
   let placed = false, bgDirty = true, dirty = true;
   let lost = false, disposed = false;
@@ -407,12 +461,12 @@ export function createLiquidGlass(canvas, opts = {}) {
   let frames = 0, fps = 0, fpsStart = performance.now(), lastDraw = -Infinity;
   let cssWidth, cssHeight;
 
-  function target(mips = false) {
+  function target() {
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     const fbo = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
@@ -420,12 +474,21 @@ export function createLiquidGlass(canvas, opts = {}) {
     return { tex, fbo, w: 0, h: 0 };
   }
 
+  // 修改基级尺寸后，旧的 mip 层不再构成完整纹理。新链在首次采样时生成。
+  function setSize(t, w, h) {
+    if (t.mipRevision !== undefined) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      t.mipRevision = undefined;
+    }
+    t.w = w;
+    t.h = h;
+  }
+
   function allocate(t, w, h) {
     if (t.w === w && t.h === h) return;
     gl.bindTexture(gl.TEXTURE_2D, t.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    t.w = w;
-    t.h = h;
+    setSize(t, w, h);
   }
 
   function release(t) {
@@ -442,11 +505,14 @@ export function createLiquidGlass(canvas, opts = {}) {
 
   function clearBuffers() {
     releaseLayers();
+    layout = null;
     for (const t of softCache.values()) release(t);
     softCache.clear();
     cachePixels = 0;
     release(scratch);
     scratch = null;
+    release(alignedBg);
+    alignedBg = null;
   }
 
   function releaseGPU() {
@@ -468,7 +534,7 @@ export function createLiquidGlass(canvas, opts = {}) {
       programs.glass = program(gl, GLASS_FRAG);
       programs.blur = program(gl, BLUR_FRAG);
       vao = gl.createVertexArray();
-      bg = target(true);
+      bg = target();
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     } catch (err) {
       releaseGPU();
@@ -534,14 +600,12 @@ export function createLiquidGlass(canvas, opts = {}) {
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
       } else {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
+        setSize(bg, w, h);
       }
     } finally {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     }
-    bg.w = w;
-    bg.h = h;
-    gl.generateMipmap(gl.TEXTURE_2D);
-    bgRevision = ++serial;
+    bg.contentRevision = ++serial;
     return src;
   }
 
@@ -559,34 +623,53 @@ export function createLiquidGlass(canvas, opts = {}) {
       const replay = lost ? src : upload(src, preflipped);
       external = { src, preflipped, version, w, h, replay };
     }
+    if (alignedBg && (!external || !needsFrostResample(bg))) {
+      release(alignedBg);
+      alignedBg = null;
+    }
     invalidate();
   }
 
-  function bindTarget(fbo, srcTex, w = width, h = height) {
+  function bindTarget(fbo, srcTex) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.viewport(0, 0, w, h);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, srcTex);
   }
 
-  function drawBackground(now) {
-    // 外部小图与着色器背景共用纹理，切回时必须独立校准附件尺寸。
-    allocate(bg, width, height);
-    bindTarget(bg.fbo, null);
+  function drawRegion(x = 0, y = 0, w = width, h = height) {
+    gl.viewport(x, y, w, h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function drawPatches(area, originX = 0, originY = 0) {
+    if (!area.patches) {
+      drawRegion(area.x - originX, area.y - originY, area.w, area.h);
+      return;
+    }
+    for (const patch of area.patches) {
+      drawRegion(patch.x - originX, patch.y - originY, patch.w, patch.h);
+    }
+  }
+
+  function drawBackground(now, dst) {
+    if (dst) allocate(dst, width, height);
+    bindTarget(dst?.fbo ?? null, null);
     if (programs.bg) {
       const { handle, uniforms } = programs.bg;
       gl.useProgram(handle);
       if (uniforms.uRes) gl.uniform2f(uniforms.uRes, width, height);
       if (uniforms.uTime) gl.uniform1f(uniforms.uTime, now * 0.001);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      // 透明叠层只读玻璃周围的当帧背景。局部视口保留全画布 gl_FragCoord 和 uRes。
+      if (dst && cropAnimation && uniforms.uTime) drawPatches(backgroundArea());
+      else drawRegion();
     } else {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
     }
-    gl.bindTexture(gl.TEXTURE_2D, bg.tex);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    bgRevision = ++serial;
-    bgDirty = false;
+    if (dst) {
+      dst.contentRevision = ++serial;
+      bgDirty = false;
+    }
   }
 
   function blit(src, dst) {
@@ -595,7 +678,114 @@ export function createLiquidGlass(canvas, opts = {}) {
     gl.useProgram(handle);
     gl.uniform1i(uniforms.uBg, 0);
     gl.uniform2f(uniforms.uRes, width, height);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    drawRegion();
+  }
+
+  function prepareMips(src, footprint) {
+    if (src.mipRevision === src.contentRevision || (src.w === 1 && src.h === 1)) return;
+    if (footprint <= 1) return;
+    gl.bindTexture(gl.TEXTURE_2D, src.tex);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    src.mipRevision = src.contentRevision;
+  }
+
+  function needsFrostResample(src) {
+    if (src.w === 1 && src.h === 1) return false;
+    const scale = src.w / width;
+    // 等比缩小 2 的整数次幂时，已有 mip 的纹素中心恰好落在画布网格上。
+    return scale < 1 || src.h !== height * scale || !Number.isInteger(Math.log2(scale));
+  }
+
+  function softBox(panel, reach) {
+    const w = Math.ceil(panel.w + 2 * reach + 2), h = Math.ceil(panel.h + 2 * reach + 2);
+    const left = Math.floor(panel.x - w / 2), bottom = Math.floor(panel.y - h / 2);
+    const x = Math.max(0, left), y = Math.max(0, bottom);
+    // 纹理容量随面板大小确定，画布交集只限定本帧写入范围。
+    return { x, y, w: Math.min(width, left + w) - x, h: Math.min(height, bottom + h) - y,
+      storageW: Math.min(width, w), storageH: Math.min(height, h) };
+  }
+
+  function contains(outer, inner) {
+    return outer.x <= inner.x && outer.y <= inner.y
+      && outer.x + outer.w >= inner.x + inner.w && outer.y + outer.h >= inner.y + inner.h;
+  }
+
+  function backgroundArea() {
+    if (layout.backgroundArea) return layout.backgroundArea;
+    let left = width, bottom = height, right = 0, top = 0, step = 1;
+    let patchPixels = 0;
+    const patches = [];
+    const maxCell = 2 ** Math.floor(Math.log2(Math.max(width, height)));
+    for (const panel of layout.visible) {
+      if (layout.levels.length > 1 && panel.below.length) continue;
+      const sigma = Math.max(panel.p.blur, 0.5);
+      const cell = Math.min(maxCell, kernelStep(sigma));
+      // 两趟高斯各延伸 3σ。额外 mip 单元覆盖缩小过滤和粗级别的线性插值。
+      const pad = Math.ceil(3 * sigma) + 3 * cell + 1;
+      const reach = deflection(panel.p) + 6 + DRAG_MARGIN + pad;
+      // 动画叠层的环境反光直接读取背景，采样范围计入面板的依赖半径。
+      const { x, y, w, h } = softBox(panel, transparent ? Math.max(reach, panel.reach) : reach);
+      left = Math.min(left, x);
+      bottom = Math.min(bottom, y);
+      right = Math.max(right, x + w);
+      top = Math.max(top, y + h);
+      step = Math.max(step, cell);
+      patches.push({ x, y, w, h });
+      patchPixels += w * h;
+    }
+    // 对齐原点与尺寸，小幅移动只平移工作区。在画布边界钳制后仍覆盖全部采样点。
+    const grid = Math.max(DRAG_MARGIN, step);
+    const fit = (lo, hi, extent) => {
+      const size = Math.min(extent, (Math.ceil((hi - lo) / grid) + 1) * grid);
+      return [Math.max(0, Math.min(extent - size, Math.floor(lo / grid) * grid)), size];
+    };
+    const [x, w] = fit(left, right, width), [y, h] = fit(bottom, top, height);
+    // 两个远端面板的外包矩形可能接近全屏。空白超过一半时，分别写入同一张纹理。
+    const sparse = patches.length > 1 && 2 * patchPixels < w * h;
+    layout.backgroundArea = { x, y, w, h, step, patches: sparse ? patches : null };
+    return layout.backgroundArea;
+  }
+
+  function frostInput(src) {
+    if (src !== bg || !external || !needsFrostResample(src)) return src;
+    let area = backgroundArea();
+    if (alignedBg?.sourceRevision === src.contentRevision) {
+      const prev = alignedBg.area;
+      if (prev === area) return alignedBg;
+      if (!prev.patches) {
+        const full = prev.w === width && prev.h === height;
+        if (full || (contains(prev, area) && prev.step >= area.step)) return alignedBg;
+      }
+      // 同一张静态图被拖出已准备的范围时，完整缓存一次供后续移动复用。
+      area = { x: 0, y: 0, w: width, h: height, step: area.step };
+    }
+    alignedBg ??= target();
+    // 不整除的轴保留全轴纹理尺寸，保证每一级 mip 的纹素中心与全屏参考对齐。
+    const cropX = width % area.step === 0, cropY = height % area.step === 0;
+    alignedBg.x = cropX ? area.x : 0;
+    alignedBg.y = cropY ? area.y : 0;
+    allocate(alignedBg, cropX ? area.w : width, cropY ? area.h : height);
+    const sx = src.w / width, sy = src.h / height;
+    const lod = Math.max(0, Math.log2(Math.min(sx, sy)));
+    const divisor = 2 ** lod;
+    const count = Math.max(1, Math.round(Math.max(sx, sy) / divisor));
+    // 等比部分先取共同 mip，避免模糊垂直方向的细纹；剩余缩小量沿长轴均匀积分。
+    prepareMips(src, divisor);
+    const { handle, uniforms: u } = programs.resample ??= program(gl, RESAMPLE_FRAG);
+    bindTarget(alignedBg.fbo, src.tex);
+    gl.useProgram(handle);
+    gl.uniform1i(u.uBg, 0);
+    gl.uniform2f(u.uRes, width, height);
+    gl.uniform2f(u.uOrigin, alignedBg.x, alignedBg.y);
+    gl.uniform2f(u.uStep, sx > sy ? 1 / (count * width) : 0, sy > sx ? 1 / (count * height) : 0);
+    gl.uniform1f(u.uLod, lod);
+    gl.uniform1i(u.uCount, count);
+    drawPatches(area, alignedBg.x, alignedBg.y);
+    alignedBg.area = area;
+    alignedBg.sourceRevision = src.contentRevision;
+    alignedBg.contentRevision = ++serial;
+    return alignedBg;
   }
 
   function layerAt(i) {
@@ -607,6 +797,7 @@ export function createLiquidGlass(canvas, opts = {}) {
   // 快照只比较参与绘制的数值，同时支持外部持有 rect 引用并直接修改。
   function syncPanels() {
     let changed = panels.length !== rects.length;
+    if (changed) layout = null;
     while (panels.length > rects.length) {
       const slot = removeCached(panels.pop());
       release(slot);
@@ -616,18 +807,29 @@ export function createLiquidGlass(canvas, opts = {}) {
       const panel = panels[i] ??= { p: {} };
       const p = panel.p;
       let update = !panel.shape;
+      let moved = !panel.box;
       const shapeChanged = !panel.shape || p.dist !== (r.dist ?? params.dist)
         || p.bevel !== (r.bevel ?? params.bevel) || p.fold !== (r.fold ?? params.fold)
         || p.bend !== (r.bend ?? params.bend);
       for (const key of GEOMETRY) {
-        if (panel[key] !== r[key]) { panel[key] = r[key]; update = true; }
+        if (panel[key] !== r[key]) { panel[key] = r[key]; moved = true; }
       }
       for (const key of OPTICS) {
         const value = r[key] ?? params[key];
         if (p[key] !== value) { p[key] = value; update = true; }
       }
+      if (moved) {
+        panel.box = [Math.floor(panel.x - panel.w / 2 - 2), Math.floor(panel.y - panel.h / 2 - 2),
+          Math.ceil(panel.w + 4), Math.ceil(panel.h + 4)];
+        layout = null;
+        update = true;
+      }
       if (shapeChanged) panel.shape = foldShape(p);
       if (update) {
+        const reach = dependReach(p);
+        if (panel.reach !== reach) layout = null;
+        else if (layout) layout.backgroundArea = null;
+        panel.reach = reach;
         panel.revision = ++serial;
         changed = true;
       }
@@ -662,25 +864,35 @@ export function createLiquidGlass(canvas, opts = {}) {
   function blurSource(src, revision, panel) {
     const { p } = panel;
     const sigma = Math.max(p.blur, 0.5);
-    const reach = Math.abs(p.dist) * (1 + 0.02 * Math.abs(p.disp)) + 6;
-    // 两趟均保留设备像素分辨率。定宽区域在画布边界内平移，拖动不会逐像素重分配。
-    const w = Math.min(width, Math.max(1, Math.ceil(panel.w + reach * 2 + 2)));
-    const h = Math.min(height, Math.max(1, Math.ceil(panel.h + reach * 2 + 2)));
-    const x = Math.max(0, Math.min(width - w, Math.floor(panel.x - w / 2)));
-    const y = Math.max(0, Math.min(height - h, Math.floor(panel.y - h / 2)));
+    const reach = deflection(p) + 6;
+    // 玻璃采样足迹含色散和 RGSS；裁到画布后可与已卷积的区域做包含判断。
+    const needed = softBox(panel, reach);
     const cached = softCache.get(panel);
-    if (cached && cached.revision === revision && cached.sigma === sigma
-        && cached.x === x && cached.y === y && cached.w === w && cached.h === h) {
+    if (cached && cached.revision === revision && cached.sigma === sigma && contains(cached.area, needed)) {
       softCache.delete(panel);
       softCache.set(panel, cached);
       return cached;
     }
+    // 稳定背景的额外边带允许小幅拖动。连续更新的输入无需为旧版本保留余量。
+    const margin = animated() || (cached && cached.revision !== revision) ? 0 : DRAG_MARGIN;
+    const area = margin ? softBox(panel, reach + margin) : needed;
+    const { storageW: w, storageH: h } = area;
+    const x = Math.min(area.x, width - w), y = Math.min(area.y, height - h);
 
-    // 纵向卷积需要横趟在上下各多覆盖 3σ，加一像素覆盖线性插值足迹。
-    const pad = Math.ceil(3 * sigma) + 1;
+    if (panel.kernel?.sigma !== sigma) panel.kernel = gaussianKernel(sigma);
+    const { step, center, taps } = panel.kernel;
+    // 纵向卷积需要横趟在上下各多覆盖核的最大偏移，加一像素覆盖线性插值足迹。
+    const pad = Math.ceil(step * taps[taps.length - 2]) + 1;
     const sh = Math.min(height, h + 2 * pad);
     const sy = Math.max(0, Math.min(height - sh, y - pad));
+    const firstRow = Math.max(0, area.y - pad);
+    const lastRow = Math.min(height, area.y + area.h + pad);
     const result = reserveSoft(panel, w, h);
+    src = frostInput(src);
+    const inputW = src === alignedBg ? src.w : width;
+    const inputH = src === alignedBg ? src.h : height;
+    const footprint = Math.max(1, step * src.w / inputW);
+    prepareMips(src, footprint);
     scratch ??= target();
     allocate(scratch, Math.max(scratch.w, w), Math.max(scratch.h, sh));
     const { handle, uniforms } = programs.blur;
@@ -688,29 +900,33 @@ export function createLiquidGlass(canvas, opts = {}) {
     gl.uniform1i(uniforms.uBg, 0);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, null);
-    bindTarget(scratch.fbo, src.tex, w, sh);
-    gl.uniform2f(uniforms.uRes, width, height);
-    gl.uniform2f(uniforms.uOffset, x, sy);
+    bindTarget(scratch.fbo, src.tex);
+    gl.uniform2f(uniforms.uRes, inputW, inputH);
+    gl.uniform2f(uniforms.uOffset, x - (src.x ?? 0), sy - (src.y ?? 0));
     gl.uniform2f(uniforms.uMaxUV, 1, 1);
-    gl.uniform2f(uniforms.uSpacing, sigma / (2 * width), 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    bindTarget(result.fbo, scratch.tex, w, h);
+    gl.uniform1f(uniforms.uCenter, center);
+    gl.uniform1i(uniforms.uTapCount, taps.length / 2);
+    gl.uniform2fv(uniforms['uTaps[0]'], taps);
+    gl.uniform1f(uniforms.uLod, Math.log2(footprint));
+    gl.uniform2f(uniforms.uStep, step, 0);
+    drawRegion(area.x - x, firstRow - sy, area.w, lastRow - firstRow);
+    bindTarget(result.fbo, scratch.tex);
     gl.uniform2f(uniforms.uRes, scratch.w, scratch.h);
-    gl.uniform2f(uniforms.uMaxUV, (w - 0.5) / scratch.w, (sh - 0.5) / scratch.h);
+    gl.uniform2f(uniforms.uMaxUV, (w - 0.5) / scratch.w, (lastRow - sy - 0.5) / scratch.h);
     gl.uniform2f(uniforms.uOffset, 0, y - sy);
-    gl.uniform2f(uniforms.uSpacing, 0, sigma / (2 * scratch.h));
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    Object.assign(result, { x, y, revision, sigma });
+    gl.uniform1f(uniforms.uLod, 0);
+    gl.uniform2f(uniforms.uStep, 0, step);
+    drawRegion(area.x - x, area.y - y, area.w, area.h);
+    Object.assign(result, { x, y, area, revision, sigma });
     return result;
   }
 
   function drawGlass(panel, src, soft, dst, premult) {
     const { p, shape } = panel;
+    if (p.rim && p.envProj) prepareMips(src, 2 ** 1.5 * src.w / width);
     bindTarget(dst, src.tex);
-    const x = Math.floor(panel.x - panel.w / 2 - 2);
-    const y = Math.floor(panel.y - panel.h / 2 - 2);
     gl.enable(gl.SCISSOR_TEST);
-    gl.scissor(x, y, Math.ceil(panel.w + 4), Math.ceil(panel.h + 4));
+    gl.scissor(...panel.box);
     const { handle, uniforms: u } = programs.glass;
     gl.useProgram(handle);
     gl.uniform1i(u.uBg, 0);
@@ -732,11 +948,11 @@ export function createLiquidGlass(canvas, opts = {}) {
     gl.uniform1f(u.uTint, p.tint);
     gl.uniform1f(u.uEnvProj, p.envProj);
     gl.uniform1f(u.uPremult, premult);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    drawRegion();
     gl.disable(gl.SCISSOR_TEST);
   }
 
-  function drawFlat() {
+  function drawBackdrop() {
     if (transparent) {
       bindTarget(null, null);
       gl.clearColor(0, 0, 0, 0);
@@ -744,48 +960,104 @@ export function createLiquidGlass(canvas, opts = {}) {
     } else {
       blit(bg, null);
     }
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    for (const panel of panels) {
-      const soft = blurSource(bg, bgRevision, panel);
-      drawGlass(panel, bg, soft, null, 1);
-    }
-    gl.disable(gl.BLEND);
   }
 
-  function drawLayers() {
-    let src = bg, revision = bgRevision;
-    for (let i = 0; i < panels.length; i++) {
-      const panel = panels[i];
-      const dst = i + 1 < panels.length ? layerAt(i % 2) : null;
-      if (dst) {
-        // 逻辑版本跟踪整段下层合成，独立于反复写入的乒乓纹理。
-        if (panel.below !== revision || panel.composedFrom !== panel.revision) {
-          panel.below = revision;
-          panel.composedFrom = panel.revision;
-          panel.composite = ++serial;
+  function drawFlat(visible) {
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (const panel of visible) {
+      const soft = blurSource(bg, bg.contentRevision, panel);
+      gl.enable(gl.BLEND);
+      drawGlass(panel, bg, soft, null, 1);
+      gl.disable(gl.BLEND);
+    }
+  }
+
+  function planLayers() {
+    const visible = panels.filter(p => p.w > 0 && p.h > 0
+      && p.x + p.w / 2 + 1 > 0 && p.x - p.w / 2 - 1 < width
+      && p.y + p.h / 2 + 1 > 0 && p.y - p.h / 2 - 1 < height);
+    const levels = [];
+    if (nested && !transparent && visible.length > 1) {
+      for (const panel of visible) { panel.below = []; panel.level = 0; }
+      // 上层读取下层时分两趟。只有下层读得到上层位置时，两者可同趟读取原图，但不能反序。
+      for (let i = visible.length - 1; i >= 0; i--) {
+        const upper = visible[i];
+        (levels[upper.level] ??= []).push(upper);
+        for (let j = 0; j < i; j++) {
+          const lower = visible[j];
+          if (samples(upper, lower)) {
+            upper.below.push(lower);
+            lower.level = Math.max(lower.level, upper.level + 1);
+          } else if (lower.level < upper.level && samples(lower, upper)) {
+            lower.level = upper.level;
+          }
         }
-        if (dst.contentRevision === panel.composite) {
-          src = dst;
-          revision = panel.composite;
-          continue;
-        }
       }
-      blit(src, dst?.fbo ?? null);
-      const p = panel.p;
-      if (src !== bg && src.mipRevision !== revision && (p.blur > 1 || (p.rim && p.envProj))) {
-        gl.bindTexture(gl.TEXTURE_2D, src.tex);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        src.mipRevision = revision;
+    }
+    const needed = Math.max(0, levels.length - 1);
+    while (layers.length > needed) release(layers.pop());
+    return { visible, levels };
+  }
+
+  function syncLayerInputs(visible) {
+    for (const panel of visible) {
+      const inputs = panel.inputs ??= [];
+      let changed = panel.base !== bg.contentRevision || inputs.length !== panel.below.length;
+      inputs.length = panel.below.length;
+      for (let i = 0; i < inputs.length; i++) {
+        const revision = panel.below[i].composite;
+        if (inputs[i] !== revision) { inputs[i] = revision; changed = true; }
       }
-      const soft = blurSource(src, revision, panel);
-      drawGlass(panel, src, soft, dst?.fbo ?? null, 0);
-      if (dst) {
-        dst.contentRevision = panel.composite;
-        revision = panel.composite;
-        src = dst;
+      if (changed) {
+        panel.base = bg.contentRevision;
+        panel.sourceRevision = inputs.length ? ++serial : bg.contentRevision;
       }
+      if (changed || panel.composedFrom !== panel.revision) {
+        panel.composedFrom = panel.revision;
+        panel.composite = ++serial;
+      }
+    }
+  }
+
+  function drawLevel(group, src, dst) {
+    const previous = dst?.members;
+    const retained = previous?.length === group.length && dst.base === src.contentRevision
+      && group.every((p, i) => p === previous[i].panel);
+    if (retained && group.every((p, i) => p.composite === previous[i].revision)) return;
+    const fbo = dst?.fbo ?? null;
+    if (retained) {
+      // 清除旧位置后再写入所有新位置，也覆盖同层面板交换位置的情况。
+      gl.enable(gl.SCISSOR_TEST);
+      for (let i = 0; i < group.length; i++) {
+        if (group[i].box === previous[i].box) continue;
+        gl.scissor(...previous[i].box);
+        blit(src, fbo);
+      }
+      gl.disable(gl.SCISSOR_TEST);
+    } else {
+      blit(src, fbo);
+    }
+    for (let i = 0; i < group.length; i++) {
+      const panel = group[i];
+      if (retained && panel.composite === previous[i].revision) continue;
+      const input = panel.below.length ? src : bg;
+      const soft = blurSource(input, panel.sourceRevision, panel);
+      drawGlass(panel, input, soft, fbo, 0);
+    }
+    if (dst) {
+      dst.base = src.contentRevision;
+      dst.contentRevision = ++serial;
+      dst.members = group.map(panel => ({ panel, box: panel.box, revision: panel.composite }));
+    }
+  }
+
+  function drawLayers({ visible, levels }) {
+    syncLayerInputs(visible);
+    let src = bg;
+    for (let i = levels.length - 1; i >= 0; i--) {
+      const dst = i ? layerAt((levels.length - 1 - i) % 2) : null;
+      drawLevel(levels[i], src, dst);
+      src = dst;
     }
   }
 
@@ -793,18 +1065,30 @@ export function createLiquidGlass(canvas, opts = {}) {
     return !external && !!programs.bg?.uniforms.uTime;
   }
 
+  function visibleAnimation() {
+    return animated() && (!transparent || layout?.visible.length > 0);
+  }
+
   function paint(now, w, h, force) {
     if (disposed || lost || !resize(w, h)) return;
     const changed = syncPanels();
-    if (!force && !dirty && !changed && !animated()) return;
+    layout ??= planLayers();
+    if (!force && !dirty && !changed && !visibleAnimation()) return;
     gl.bindVertexArray(vao);
     gl.disable(gl.SCISSOR_TEST);
     gl.disable(gl.BLEND);
-    if (!external && (bgDirty || animated())) drawBackground(now);
-    const layered = nested && !transparent && panels.some((p, i) =>
-      panels.some((other, j) => j < i && overlap(p, other)));
-    if (layered) drawLayers();
-    else drawFlat();
+    if (!layout.visible.length && transparent) {
+      drawBackdrop();
+    } else if (!layout.visible.length && animated()) {
+      drawBackground(now, null);
+    } else {
+      if (!external && (bgDirty || animated())) drawBackground(now, bg);
+      if (layout.levels.length > 1) drawLayers(layout);
+      else {
+        drawBackdrop();
+        if (layout.visible.length) drawFlat(layout.visible);
+      }
+    }
     dirty = false;
     const time = performance.now();
     if (time - lastDraw > 600) { fpsStart = time; frames = 0; fps = 0; }
@@ -820,7 +1104,7 @@ export function createLiquidGlass(canvas, opts = {}) {
   function frame(now) {
     raf = null;
     paint(now, undefined, undefined, false);
-    if (!onDemand || animated()) queueFrame();
+    if (!onDemand || visibleAnimation()) queueFrame();
   }
 
   function cancelFrame() {
@@ -882,6 +1166,7 @@ export function createLiquidGlass(canvas, opts = {}) {
     set nested(value) {
       if (nested === !!value) return;
       nested = !!value;
+      layout = null;
       if (!nested) releaseLayers();
       invalidate();
     },

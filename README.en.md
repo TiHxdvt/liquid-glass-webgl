@@ -2,6 +2,29 @@
 
 A standalone WebGL2 module for rounded glass panels. A screen-space displacement field folds the sampled background at the edge. Frost, dispersion and signed tint can be set per panel. Overlapping panels can also refract the layers below them. [Gallery and Chinese guide](README.md)
 
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/demo-sandbox-dark.png" width="100%" alt="Tuning sandbox dark mode"><br>
+      <sub><b>Tuning sandbox (Dark)</b> — Aurora wallpaper, floating inspector &amp; nested glass</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/demo-sandbox-light.png" width="100%" alt="Tuning sandbox light mode paired stack"><br>
+      <sub><b>Tuning sandbox (Light)</b> — Paired-stack nested refraction sharing one intermediate layer</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/demo-cover-light.png" width="100%" alt="Cover demo light mode"><br>
+      <sub><b>Cover showcase (Light)</b> — Transparent sandwich overlay with neutral glass player</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/demo-cover-dark.png" width="100%" alt="Cover demo dark mode"><br>
+      <sub><b>Cover showcase (Dark)</b> — Dark tint response crossing highlights and fine waves</sub>
+    </td>
+  </tr>
+</table>
+
 ## Getting started
 
 Copy and import `liquid-glass-webgl.js`. Its JSDoc provides editor completions. TypeScript projects can read the same types with `allowJs` enabled. Give the canvas a CSS width and height.
@@ -25,7 +48,7 @@ glass.start();
 | --- | --- |
 | `rects` | Panels in drawing order, bottom to top. Each has `x, y, w, h` in drawing-buffer pixels with the origin at the bottom left. Each panel may override any optical setting. |
 | `radius, bevel` | Corner radius and width of the refracting edge in pixels. |
-| `dist, fold, bend` | Sampling distance, falloff exponent and curvature scale of the inner fold. |
+| `dist, fold, bend` | Sampling distance, falloff exponent and curvature of the inner fold. Set `dist` to zero to see frost and tint at the original background coordinates. |
 | `blur` | Gaussian standard deviation in drawing-buffer pixels, with a 0.5 px floor. The demo ranges up to 16. |
 | `tint` | Dark response at −1, neutral at 0, light response at +1. |
 | `disp, rim, envProj` | RGB displacement, fold highlight strength and environmental contribution to that highlight. The highlight is off by default. |
@@ -38,6 +61,10 @@ glass.start();
 - `start({ onDemand: true })` lets static scenes sleep between events. Call `invalidate()` after editing a parameter or a panel. Background submissions, resize, pixel-ratio changes and the nested toggle wake the renderer automatically. Background shaders using `uTime` animate in either mode.
 - For an external animation loop, call `stop()` and then `render(timeInMilliseconds, width, height)` whenever a frame is needed. The dimensions are optional. Automatic sizing uses the CSS content size and caps the device pixel ratio at two.
 - Submit a still image once. For a video, submit decoded frames from `requestVideoFrameCallback`. For a canvas, call `setBackground(canvas)` after its pixels change. A caller-managed `version` can skip duplicate uploads of the same source. Set `preflipped: true` for an already Y-flipped source. Pass `null` to restore the background shader.
+- At drawing-buffer resolution, frost up to σ = 16 filters every texel within ±3σ along each axis. One linear lookup combines two neighboring weights. This keeps fine curves continuous as the panel moves. Minified sources, wider kernels and environment highlights build mipmaps on demand. With all panels offscreen, an opaque animated shader draws straight to the screen. A transparent overlay in on-demand mode sleeps until a panel returns and the scene is invalidated.
+- On a transparent overlay, an animated shader draws the regions sampled by visible panels, including their refraction, frost and reflection margins. Shaders that use `discard` draw the full background to preserve earlier pixels. As a panel slides offscreen, both frost passes cover a smaller area and reuse their allocated textures. This also applies to video frames.
+- When a mip level of an external image or video matches the drawing buffer, frost samples it directly. Other sizes are resampled onto the drawing-buffer grid around the visible panels. Nearby panels share a pass. Distant panels can write separate regions of one texture. Moving outside the prepared area on a still image fills the complete cache once for subsequent drags.
+- Nested rendering groups panels by which lower panels they sample. Two distant overlapping pairs share one intermediate texture. The renderer uses at most two full-size intermediate textures and releases unused ones when the stack gets shallower.
 - WebGL context restoration rebuilds the GPU resources and replays the most recent readable source. Submit a fresh frame if a previously submitted bitmap or video frame has been closed. `dispose()` removes the observers and releases GPU resources.
 
 ## Tracking a DOM element
@@ -80,6 +107,26 @@ layout();
 
 Call `layout()` from the application's animation or layout callback when moving the element with a CSS transform. For browsers without WebGL2, the demo includes a CSS `backdrop-filter` fallback.
 
+## Render pipeline
+
+```mermaid
+flowchart LR
+    Src["Backdrop<br/>Shader / Image / Video"] --> Resample["Local Resample (alignedBg)<br/>Continuous mip + long-axis integration"]
+    Resample --> Blur["Separable Gaussian Frost<br/>Gauss-Legendre kernel + softCache"]
+    Blur --> Plan["Nested Dependency Scheduler<br/>planLayers / drawLevel"]
+    Plan --> Glass["Glass Fragment Pass<br/>Round-rect SDF fold + dispersion + tint + RGSS"]
+```
+
 ## Running the demo and regression tests
 
-Serve the repository root with `python3 -m http.server 8000`, then open `/demo/` or `/tests/render.html`. Neither page requires a build step.
+- **[Tuning sandbox](demo/)**: Full-bleed canvas with Light / Dark / Auto appearance and a collapsible floating inspector. Includes **Aurora wallpaper**, **Test card**, **Animated blobs**, **Flat gray**, and **1/2/4 px fine-pattern** backgrounds, plus a **Paired stack** layout for nested refraction, JSON parameter export, and `#scene=` shareable URLs.
+- **[Cover showcase](demo/cover.html)**: Demonstrates `transparent: true` overlay mode over local or procedural artwork. Drag or arrow-key the player bar across highlights and waves, switch neutral / light / dark tint and frost independently, hold the comparison button to view the raw artwork, or drop in your own cover image.
+- **[WebGL2 regression suite](tests/render.html)**: Runs **29** live WebGL2 checks covering Gaussian attenuation, sub-pixel translation stability, non-uniform minification anti-aliasing, wide-kernel clipped edges, multi-level nested caching, and context restoration.
+
+Serve the repository root with `python3 -m http.server 8000`, then open:
+
+- `http://localhost:8000/demo/`
+- `http://localhost:8000/demo/cover.html`
+- `http://localhost:8000/tests/render.html`
+
+Neither page requires a build step.
