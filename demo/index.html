@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <title>Liquid Glass · 液态玻璃调参沙盒</title>
+<script>
+  if (location.protocol === 'file:') location.replace('../demo.html' + location.search + location.hash);
+</script>
 <link rel="stylesheet" href="./hig.css" />
 <style>
   html, body { height: 100%; overflow: hidden; background: #0c0e14; }
@@ -102,7 +105,7 @@
   /* Fallback when WebGL2 is unavailable */
   .fallback { display: none; }
   .css-fallback { background: var(--wallpaper); }
-  .css-fallback :is(#stage, .topbar, .dock, .inspector, .toast) { display: none !important; }
+  .css-fallback :is(#stage, .topbar > :not(nav), .dock, .inspector, .toast) { display: none; }
   .css-fallback .fallback {
     position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
     display: flex; flex-direction: column; gap: 8px;

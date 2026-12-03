@@ -6,7 +6,7 @@
 
 screen-space refraction · single-file · zero-dependency
 
-[演示预览](#demo) · [快速开始](#quick-start) · [API](#api) · [原理解析](#how-it-works) · [English guide](README.en.md)
+[单文件 Demo](demo.html) · [演示预览](#demo) · [快速开始](#quick-start) · [API](#api) · [原理解析](#how-it-works) · [English guide](README.en.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![WebGL2](https://img.shields.io/badge/WebGL2-%E2%9C%93-success)
@@ -183,12 +183,7 @@ video.requestVideoFrameCallback(onVideoFrame);
 
 ## Demo
 
-```bash
-python3 -m http.server 8000    # 在仓库根目录执行（demo 要引用上级目录的引擎文件）
-# 调参沙盒：http://localhost:8000/demo/
-# 唱片封面：http://localhost:8000/demo/cover.html
-# 回归测试：http://localhost:8000/tests/render.html
-```
+**双击仓库根目录的 [demo.html](demo.html) 即可离线体验。** 用顶部导航切换调参沙盒和唱片封面。把这一份 HTML 复制到其他目录或发给别人也能使用。
 
 <table>
   <tr>
@@ -216,6 +211,8 @@ python3 -m http.server 8000    # 在仓库根目录执行（demo 要引用上级
 - **[调参沙盒](demo/)**：全幅画布搭配浅/深/跟随系统外观切换与可折叠浮动光学检查器。内置**极光壁纸**、**测试卡**、**光斑动画**、**纯灰**与 **1/2/4 px 细纹测试**五种背景；支持一键添加方/圆玻璃、切换「双组叠放」测试分组嵌套折射，并可复制参数 JSON 或生成 `#scene=` 场景分享链接在任意窗口复原状态。
 - **[唱片封面实验](demo/cover.html)**：展示 `transparent: true` 透明三明治模式与真实页面 UI 的融合。可拖动或使用方向键移动播放条，独立调节玻色（原色 / 浅色 / 深色）与磨砂半径，按住对照按钮查看原图，支持拖入本地封面图片与本地合成试听音轨。
 - **[WebGL2 回归测试](tests/render.html)** 包含 **35 项**浏览器端检查，覆盖高斯衰减精度、细纹平移、非等比缩小、局部裁剪与宽核边界、完全包含和部分重叠的磨砂复用、多层嵌套增量合成、环境反光、离屏动画历史以及上下文丢失恢复。
+
+开发时可在仓库根目录执行 `python3 -m http.server 8000`，通过 [模块版 demo](http://localhost:8000/demo/) 或 [回归测试](http://localhost:8000/tests/render.html) 验证源码。修改引擎或 demo 源码后，执行 `node demo/build-standalone.mjs` 更新离线文件。
 
 ---
 

@@ -1,6 +1,6 @@
 # liquid-glass-webgl
 
-A standalone WebGL2 module for rounded glass panels. A screen-space displacement field folds the sampled background at the edge. Frost, dispersion and signed tint can be set per panel. Overlapping panels can also refract the layers below them. [Gallery and Chinese guide](README.md)
+A standalone WebGL2 module for rounded glass panels. A screen-space displacement field folds the sampled background at the edge. Frost, dispersion and signed tint can be set per panel. Overlapping panels can also refract the layers below them. [Single-file demo](demo.html) · [Gallery and Chinese guide](README.md)
 
 <table>
   <tr>
@@ -120,14 +120,10 @@ flowchart LR
 
 ## Running the demo and regression tests
 
+**Double-click [demo.html](demo.html) in the repository root to open both demos offline.** Switch between the sandbox and cover using the top navigation. The HTML file also works when copied or shared on its own.
+
 - **[Tuning sandbox](demo/)**: Full-bleed canvas with Light / Dark / Auto appearance and a collapsible floating inspector. Includes **Aurora wallpaper**, **Test card**, **Animated blobs**, **Flat gray**, and **1/2/4 px fine-pattern** backgrounds, plus a **Paired stack** layout for nested refraction, JSON parameter export, and `#scene=` shareable URLs.
 - **[Cover showcase](demo/cover.html)**: Demonstrates `transparent: true` overlay mode over local or procedural artwork. Drag or arrow-key the player bar across highlights and waves, switch neutral / light / dark tint and frost independently, hold the comparison button to view the raw artwork, or drop in your own cover image.
 - **[WebGL2 regression suite](tests/render.html)** runs **35** live checks covering Gaussian attenuation, sub-pixel translation stability, non-uniform minification, clipped wide kernels, shared frost for contained and partially overlapping panels, multi-level nested caching, environment reflections, offscreen animation history, and context restoration.
 
-Serve the repository root with `python3 -m http.server 8000`, then open:
-
-- `http://localhost:8000/demo/`
-- `http://localhost:8000/demo/cover.html`
-- `http://localhost:8000/tests/render.html`
-
-Neither page requires a build step.
+For development, run `python3 -m http.server 8000` from the repository root to open the [module-based demo](http://localhost:8000/demo/) or the [regression suite](http://localhost:8000/tests/render.html). After editing the engine or demo sources, run `node demo/build-standalone.mjs` to update the offline file.
