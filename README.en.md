@@ -65,6 +65,7 @@ glass.start();
 - On a transparent overlay, animations that overwrite each frame draw only the regions sampled by visible panels, including their refraction, frost and reflection margins. Animations that use `discard` keep updating the full background texture even while all panels are offscreen. As a panel slides offscreen, both frost passes cover a smaller area and reuse their allocated textures. This also applies to video frames.
 - When a mip level of an external image or video matches the drawing buffer, frost samples it directly. Other sizes are resampled onto the drawing-buffer grid around the visible panels. Nearby panels share a pass. Distant panels can write separate regions of one texture. Moving outside the prepared area on a still image fills the complete cache once for subsequent drags.
 - Nested rendering groups panels by which lower panels they sample. Two distant overlapping pairs share one intermediate texture. The renderer uses at most two full-size intermediate textures and releases unused ones when the stack gets shallower.
+- Panels that read the same base image at the same σ can share one horizontal and one vertical blur pass. The renderer starts with the largest sampling area. It reuses that result for contained areas and expands it for partial overlaps when the combined bounding rectangle covers fewer pixels than the two areas separately. A panel that samples lower glass filters the composited image independently.
 - WebGL context restoration rebuilds the GPU resources and replays the most recent readable source. Submit a fresh frame if a previously submitted bitmap or video frame has been closed. `dispose()` removes the observers and releases GPU resources.
 
 ## Tracking a DOM element
@@ -121,7 +122,7 @@ flowchart LR
 
 - **[Tuning sandbox](demo/)**: Full-bleed canvas with Light / Dark / Auto appearance and a collapsible floating inspector. Includes **Aurora wallpaper**, **Test card**, **Animated blobs**, **Flat gray**, and **1/2/4 px fine-pattern** backgrounds, plus a **Paired stack** layout for nested refraction, JSON parameter export, and `#scene=` shareable URLs.
 - **[Cover showcase](demo/cover.html)**: Demonstrates `transparent: true` overlay mode over local or procedural artwork. Drag or arrow-key the player bar across highlights and waves, switch neutral / light / dark tint and frost independently, hold the comparison button to view the raw artwork, or drop in your own cover image.
-- **[WebGL2 regression suite](tests/render.html)** runs **33** live checks covering Gaussian attenuation, sub-pixel translation stability, non-uniform minification, clipped wide kernels, multi-level nested caching, environment reflections, offscreen animation history, and context restoration.
+- **[WebGL2 regression suite](tests/render.html)** runs **35** live checks covering Gaussian attenuation, sub-pixel translation stability, non-uniform minification, clipped wide kernels, shared frost for contained and partially overlapping panels, multi-level nested caching, environment reflections, offscreen animation history, and context restoration.
 
 Serve the repository root with `python3 -m http.server 8000`, then open:
 

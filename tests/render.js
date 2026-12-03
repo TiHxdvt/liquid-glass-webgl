@@ -423,6 +423,12 @@ async function run() {
       g.setBackground(src);
       g.render(0, 1280, 720);
       assert(areas.reduce((sum, n) => sum + n, 0) < 1280 * 720 / 3, '远处分离面板之间的空白区域仍在重采样');
+      areas.length = 0;
+      g.rects.push({ ...panel, x: 94, y: 61 });
+      g.setBackground(src);
+      g.render(0, 1280, 720);
+      assert(areas.length === 2, '局部重叠的一组和远处的面板应各重采样一次');
+      assert(areas.reduce((sum, n) => sum + n, 0) < 1280 * 720 / 3, '合并后重复重采样中间空白');
     } finally { gl.drawArrays = draw; }
   });
 
@@ -516,6 +522,99 @@ async function run() {
       assert(equal(cached, pixels()), '层间合成或磨砂读到旧版本');
     }
   });
+
+  await test('同一动态背景上的小面板复用大面板的磨砂，合成保留数组顺序', g => {
+    const outer = { x: 184, y: 128, w: 200, h: 120, dist: 24, blur: 3.25, tint: 0.6 };
+    const button = { x: 150, y: 133, w: 62, h: 42, dist: 6, blur: 3.25, tint: -0.5,
+      radius: 10, bevel: 100, rim: 2, envProj: 1 };
+    const badge = { x: 225, y: 152, w: 48, h: 36, dist: 9, blur: 3.25, tint: 0, radius: 8 };
+    const draw = gl.drawArrays;
+    let passes = 0;
+    gl.drawArrays = (...args) => {
+      if (gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), 'uTapCount')) passes++;
+      return draw(...args);
+    };
+    const render = (rects, time) => {
+      g.rects.splice(0, g.rects.length, ...rects);
+      passes = 0;
+      g.render(time, w, h);
+      return passes;
+    };
+    try {
+      for (const [i, stack] of [[outer, button, badge], [button, badge, outer]].entries()) {
+        const time = 350 + 250 * i;
+        assert(render(stack, time) === 2, '同一帧的同一块背景重复卷积');
+        const frame = pixels(), top = stack.at(-1);
+        render([top], time);
+        const solo = pixels();
+        for (let y = top.y - 8; y <= top.y + 8; y++) {
+          const start = 4 * (y * w + top.x - 12), end = start + 4 * 24;
+          assert(frame.subarray(start, end).every((v, j) => Math.abs(v - solo[start + j]) <= 1), '复用磨砂改变了顶层玻璃');
+        }
+      }
+      const stack = [outer, button, badge];
+      assert(render(stack, 900) === 2, '下一帧没有共享磨砂');
+      button.blur = 5;
+      assert(render(stack, 1000) === 4, '不同 σ 错误地共享了磨砂');
+      button.blur = 3.25;
+      badge.x = 368;
+      assert(render(stack, 1100) === 4, '采样范围移出大面板仍在复用');
+      badge.x = 205;
+      g.nested = true;
+      assert(render(stack, 1200) === 6, '不同嵌套背景错误地共享了磨砂');
+    } finally { gl.drawArrays = draw; }
+  }, { background: animatedBackground });
+
+  await test('局部重叠的磨砂合并卷积，拖动时复用纹理容量', g => {
+    const left = { x: 136.5, y: 118, w: 128, h: 74, dist: 12, blur: 8.25, tint: -0.45, radius: 18 };
+    const right = { ...left, x: 195.5, y: 137.5, tint: 0.6 };
+    g.rects.splice(0, 1, left, right);
+    const draw = gl.drawArrays;
+    let passes, fragments;
+    gl.drawArrays = (...args) => {
+      if (gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), 'uTapCount')) {
+        const [, , width, height] = gl.getParameter(gl.VIEWPORT);
+        passes++;
+        fragments += width * height;
+      }
+      return draw(...args);
+    };
+    const render = () => {
+      passes = fragments = 0;
+      g.render(700, w, h);
+    };
+    try {
+      // 两个 σ 经 Float32 量化后给出相同核，独立卷积可作为全画面的像素参考。
+      right.blur += 1e-9;
+      render();
+      const reference = pixels(), separate = fragments;
+      assert(passes === 4, '两个不同的 σ 应分别卷积');
+      right.blur = left.blur;
+      render();
+      assert(passes === 2 && fragments < separate, '局部重叠仍重复卷积');
+      assert(pixels().every((v, i) => Math.abs(v - reference[i]) <= 1), '合并区域改变了磨砂画面');
+
+      const allocations = counts.texImage2D;
+      for (let i = 0; i < 12; i++) {
+        right.x++;
+        render();
+        assert(passes === 2, '拖动时未共享磨砂');
+      }
+      assert(counts.texImage2D - allocations <= 2, '逐像素拖动导致频繁分配纹理');
+      left.x = 46; right.x = w - 46;
+      render();
+      assert(passes === 4, '相隔的采样区域应独立卷积');
+      left.x = 136; right.x = 196;
+      g.nested = true;
+      render();
+      assert(passes === 4, '上层读到下层时应独立卷积');
+      g.nested = false;
+      Object.assign(left, { x: w / 2, y: h / 2, w: 190, h: 10, dist: 0 });
+      Object.assign(right, { x: w / 2, y: h / 2, w: 10, h: 170, dist: 0 });
+      render();
+      assert(passes === 4, '细长面板交叉时应跳过更昂贵的外包矩形');
+    } finally { gl.drawArrays = draw; }
+  }, { background: animatedBackground });
 
   await test('小幅拖动复用磨砂，离屏面板跳过卷积', g => {
     Object.assign(g.rect, { x: 150, y: 128, w: 88, h: 60, blur: 3.5, dist: 18 });

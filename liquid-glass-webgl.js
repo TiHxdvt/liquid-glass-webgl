@@ -404,6 +404,10 @@ function deflection(p) {
   return Math.abs(p.dist) * (1 + Math.abs(p.disp) * 0.02);
 }
 
+function frostSampleReach(p) {
+  return deflection(p) + 6;  // 包含 RGSS 足迹和线性过滤边界，单位为画布像素。
+}
+
 function dependReach(p) {
   const frost = deflection(p) + 5 * Math.max(p.blur, 0.5) + 8;
   return p.rim && p.envProj ? Math.max(frost, Math.abs(p.bevel) + 20) : frost;
@@ -742,11 +746,20 @@ export function createLiquidGlass(canvas, opts = {}) {
       && outer.x + outer.w >= inner.x + inner.w && outer.y + outer.h >= inner.y + inner.h;
   }
 
+  function unionBox(a, b) {
+    const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+    return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+  }
+
+  function paddedBox(area, pad) {
+    const x = Math.max(0, area.x - pad), y = Math.max(0, area.y - pad);
+    return { x, y, w: Math.min(width, area.x + area.w + pad) - x, h: Math.min(height, area.y + area.h + pad) - y };
+  }
+
   function backgroundArea() {
     if (layout.backgroundArea) return layout.backgroundArea;
     let left = width, bottom = height, right = 0, top = 0, step = 1;
-    let patchPixels = 0;
-    const patches = [];
+    const byFrostGroup = new Map();
     const maxCell = 2 ** Math.floor(Math.log2(Math.max(width, height)));
     for (const panel of layout.visible) {
       if (layout.levels.length > 1 && panel.below.length) continue;
@@ -756,15 +769,18 @@ export function createLiquidGlass(canvas, opts = {}) {
       const cell = Math.min(maxCell, Math.max(kernelStep(sigma), reflection ? 4 : 1));
       // 两趟高斯各延伸 3σ。额外 mip 单元覆盖缩小过滤和粗级别的线性插值。
       const pad = Math.ceil(3 * sigma) + 3 * cell + 1;
-      const reach = deflection(panel.p) + 6 + DRAG_MARGIN + pad;
-      const { x, y, w, h } = softBox(panel, transparent || reflection ? Math.max(reach, panel.reach) : reach);
+      const reach = frostSampleReach(panel.p) + DRAG_MARGIN + pad;
+      const patch = softBox(panel, transparent || reflection ? Math.max(reach, panel.reach) : reach);
+      // 同组只准备一块背景。包含核边带的外包矩形也覆盖共享磨砂的四角。
+      const owner = baseFrostGroup(panel)?.panel ?? panel;
+      const previous = byFrostGroup.get(owner);
+      byFrostGroup.set(owner, previous ? unionBox(previous, patch) : patch);
+      const { x, y, w, h } = patch;
       left = Math.min(left, x);
       bottom = Math.min(bottom, y);
       right = Math.max(right, x + w);
       top = Math.max(top, y + h);
       step = Math.max(step, cell);
-      patches.push({ x, y, w, h });
-      patchPixels += w * h;
     }
     // 对齐原点与尺寸，小幅移动只平移工作区。在画布边界钳制后仍覆盖全部采样点。
     const grid = Math.max(DRAG_MARGIN, step);
@@ -774,7 +790,8 @@ export function createLiquidGlass(canvas, opts = {}) {
     };
     const [x, w] = fit(left, right, width), [y, h] = fit(bottom, top, height);
     // 两个远端面板的外包矩形可能接近全屏。空白超过一半时，分别写入同一张纹理。
-    const sparse = patches.length > 1 && 2 * patchPixels < w * h;
+    const patches = [...byFrostGroup.values()];
+    const sparse = patches.length > 1 && 2 * patches.reduce((sum, p) => sum + p.w * p.h, 0) < w * h;
     layout.backgroundArea = { x, y, w, h, step, patches: sparse ? patches : null };
     return layout.backgroundArea;
   }
@@ -835,7 +852,10 @@ export function createLiquidGlass(canvas, opts = {}) {
       }
       for (const key of OPTICS) {
         const value = r[key] ?? params[key];
-        if (p[key] !== value) { p[key] = value; update = true; }
+        if (p[key] === value) continue;
+        p[key] = value;
+        update = true;
+        if (layout && (key === 'blur' || key === 'dist' || key === 'disp')) layout.frostGroups = null;
       }
       if (moved) {
         panel.box = [Math.floor(panel.x - panel.w / 2 - 2), Math.floor(panel.y - panel.h / 2 - 2),
@@ -880,12 +900,56 @@ export function createLiquidGlass(canvas, opts = {}) {
     return t;
   }
 
+  // 同一背景和 σ 的卷积只取决于画布坐标。每个 σ 从最大的可见采样区域开始合并。
+  function planBaseFrost() {
+    const largest = new Map(), requests = [];
+    for (const panel of layout.visible) {
+      if (layout.levels.length > 1 && panel.below.length) continue;
+      const sigma = Math.max(panel.p.blur, 0.5);
+      const area = softBox(panel, frostSampleReach(panel.p));
+      const request = { panel, area, sigma };
+      requests.push(request);
+      const previous = largest.get(sigma);
+      if (!previous || area.w * area.h > previous.area.w * previous.area.h) largest.set(sigma, request);
+    }
+    const groups = new Map();
+    for (const request of requests) {
+      const group = largest.get(request.sigma);
+      if (group === request) continue;
+      const a = group.area, b = request.area;
+      if (!contains(a, b)) {
+        const joined = unionBox(a, b);
+        // 外包面积小于两者之和才合并。此时两轴均相交，横趟的上下边带也不会增加。
+        if (joined.w * joined.h >= a.w * a.h + b.w * b.h) continue;
+        group.area = joined;
+        group.expanded = true;
+      }
+      groups.set(group.panel, group);
+      groups.set(request.panel, group);
+    }
+    return groups;
+  }
+
+  function baseFrostGroup(panel) {
+    if (layout.visible.length < 2) return;
+    layout.frostGroups ??= planBaseFrost();
+    return layout.frostGroups.get(panel);
+  }
+
+  // 部分重叠时，面板相对移动会改变并集尺寸。分档保留容量，绘制仍只覆盖实际区域。
+  function sharedExtent(size, previous, limit) {
+    if (previous >= size && previous - size <= 2 * DRAG_MARGIN) return previous;
+    return Math.min(limit, Math.ceil(size / DRAG_MARGIN) * DRAG_MARGIN);
+  }
+
   function blurSource(src, revision, panel) {
+    const group = src === bg ? baseFrostGroup(panel) : null;
+    if (group) panel = group.panel;
     const { p } = panel;
     const sigma = Math.max(p.blur, 0.5);
-    const reach = deflection(p) + 6;
+    const reach = frostSampleReach(p);
     // 玻璃采样足迹含色散和 RGSS；裁到画布后可与已卷积的区域做包含判断。
-    const needed = softBox(panel, reach);
+    const needed = group?.area ?? softBox(panel, reach);
     const cached = softCache.get(panel);
     if (cached && cached.revision === revision && cached.sigma === sigma && contains(cached.area, needed)) {
       softCache.delete(panel);
@@ -894,8 +958,10 @@ export function createLiquidGlass(canvas, opts = {}) {
     }
     // 稳定背景的额外边带允许小幅拖动。连续更新的输入无需为旧版本保留余量。
     const margin = animated() || (cached && cached.revision !== revision) ? 0 : DRAG_MARGIN;
-    const area = margin ? softBox(panel, reach + margin) : needed;
-    const { storageW: w, storageH: h } = area;
+    let area = needed;
+    if (margin) area = group?.expanded ? paddedBox(needed, margin) : softBox(panel, reach + margin);
+    const w = area.storageW ?? sharedExtent(area.w, cached?.w, width);
+    const h = area.storageH ?? sharedExtent(area.h, cached?.h, height);
     const x = Math.min(area.x, width - w), y = Math.min(area.y, height - h);
 
     if (panel.kernel?.sigma !== sigma) panel.kernel = gaussianKernel(sigma);
