@@ -315,6 +315,68 @@ async function run() {
     }
   });
 
+  await test('嵌套依赖切换与增量重绘保持缩小背景和磨砂亮度', g => {
+    const sw = 256, sh = 144;
+    const art = document.createElement('canvas');
+    const ctx = art.getContext('2d');
+    const lower = { x: 81, y: 72, w: 32, h: 32, radius: 8, dist: 80 };
+    const upper = { x: 160, y: 72, w: 80, h: 80, radius: 16, dist: 0 };
+    Object.assign(g.params, { tint: 0, blur: 3 });
+    g.rects.splice(0, 1, lower, upper);
+    for (const scaleY of [4, 1]) {
+      art.width = 4 * sw;
+      art.height = scaleY * sh;
+      ctx.fillStyle = 'black';
+      ctx.fillRect(0, 0, art.width, art.height);
+      ctx.fillStyle = 'white';
+      for (let x = 0; x < art.width; x += 4) ctx.fillRect(x, 0, 1, art.height);
+      g.setBackground(art);
+      const reference = new Map();
+      g.nested = false;
+      for (const x of [81, 82, 83]) {
+        lower.x = x;
+        g.render(0, sw, sh);
+        reference.set(x, pixels());
+      }
+      g.nested = true;
+      for (const x of [81, 82, 83, 81]) {
+        lower.x = x;
+        g.render(0, sw, sh);
+        const nested = pixels();
+        assert(Math.abs(nested[4 * (72 * sw + 160)] - 64) <= 1, '上层中央的细纹缩小后偏离平均亮度，x=' + x);
+        const flat = reference.get(x);
+        assert(nested.every((v, i) => Math.abs(v - flat[i]) <= 1), '嵌套改变了未重叠玻璃的轮廓或亮度，x=' + x);
+      }
+      assert(Math.abs(reference.get(81)[0] - 64) <= 1, '画布铺底的缩小过滤与磨砂输入不一致');
+    }
+  });
+
+  await test('单轴缩图时，嵌套切换保持远离下层玻璃的环境反光', g => {
+    const sw = 513, sh = 271;
+    const art = document.createElement('canvas'), ctx = art.getContext('2d');
+    Object.assign(g.params, { tint: 0, blur: 3, rim: 2, envProj: 1 });
+    g.rects.splice(0, 1, { x: 82, y: 72, w: 32, h: 32, radius: 8, dist: 80 },
+      { x: 160, y: 72, w: 80, h: 80, radius: 16, dist: 0 });
+    const rightEdge = nested => {
+      g.nested = nested;
+      g.render(0, sw, sh);
+      const region = new Uint8Array(40 * 88 * 4);
+      gl.readPixels(160, 28, 40, 88, gl.RGBA, gl.UNSIGNED_BYTE, region);
+      return region;
+    };
+    for (const [sx, sy] of [[4, 1], [1, 4]]) {
+      art.width = sx * sw;
+      art.height = sy * sh;
+      for (let y = 0; y < sh; y += 3) {
+        ctx.fillStyle = y % 6 ? '#151515' : '#eeeeee';
+        ctx.fillRect(0, y * sy, art.width, 3 * sy);
+      }
+      g.setBackground(art);
+      const flat = rightEdge(false);
+      assert(rightEdge(true).every((v, i) => Math.abs(v - flat[i]) <= 1), '环境反光随嵌套切换跳变，缩放=' + sx + '×' + sy);
+    }
+  });
+
   await test('小面板只重采样局部背景，同一帧内的多面板共享结果', g => {
     const stageW = 640, stageH = 384;
     const src = document.createElement('canvas');
@@ -765,6 +827,48 @@ async function run() {
       assert(color[0] === 51 && color[1] === 153 && ctx.getError() === ctx.NO_ERROR, 'discard 丢失先前画在玻璃外的背景像素');
       lines.push('✓ 透明动画着色器使用 discard 时保留玻璃外的历史像素');
     } finally { g.dispose(); }
+  }
+
+  for (const transparent of [false, true]) {
+    const surface = document.createElement('canvas');
+    surface.style.cssText = 'width:192px;height:120px';
+    document.body.appendChild(surface);
+    const g = createLiquidGlass(surface, { transparent, background: `#version 300 es
+      precision highp float;
+      uniform float uTime;
+      out vec4 color;
+      void main() {
+        if (uTime > 1.5) discard;
+        color = uTime < 0.5 ? vec4(1, 0, 0, 1) : vec4(0, 1, 0, 1);
+      }` });
+    const ctx = surface.getContext('webgl2');
+    try {
+      Object.assign(g.rect, { x: 80, y: 60, w: 72, h: 58, radius: 10, tint: 0, dist: 0 });
+      g.render(0, 192, 120);
+      g.rect.x = -150;
+      g.render(1000, 192, 120);
+      g.rect.x = 80;
+      g.render(2000, 192, 120);
+      const color = new Uint8Array(4);
+      ctx.readPixels(80, 60, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, color);
+      assert(equal(color, [0, 255, 0, 255]), '重新移入的玻璃丢失离屏期间的绿色帧，transparent=' + transparent);
+
+      let historyFrames = 0;
+      const draw = ctx.drawArrays.bind(ctx);
+      ctx.drawArrays = (...args) => {
+        if (ctx.getParameter(ctx.FRAMEBUFFER_BINDING)) historyFrames++;
+        return draw(...args);
+      };
+      g.rect.x = -150;
+      g.start({ onDemand: true });
+      await nextFrame();
+      const first = historyFrames;
+      await nextFrame();
+      await nextFrame();
+      assert(first > 0 && historyFrames >= first + 2, '离屏时按需调度停止了历史背景更新');
+      assert(ctx.getError() === ctx.NO_ERROR, '离屏历史动画产生 WebGL 错误');
+      lines.push('✓ ' + (transparent ? '透明' : '不透明') + '画布保留所有玻璃离屏期间的 discard 动画历史');
+    } finally { g.dispose(); surface.remove(); }
   }
 
   await test('无可见玻璃时动画直接上屏，玻璃移回后恢复当前帧折射', g => {

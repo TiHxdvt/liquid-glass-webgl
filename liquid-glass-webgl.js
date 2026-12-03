@@ -14,7 +14,8 @@ const GLASS_FRAG = `#version 300 es
 precision highp float;
 
 uniform sampler2D uBg;
-uniform vec2 uRes;
+uniform vec4 uBgRect;      // 背景纹理覆盖的画布区域，单位为设备像素
+uniform float uBgLod;      // 一个画布像素对应的背景 mip 级别
 uniform vec4 uRect;        // 中心 xy + 半宽高（设备像素）
 uniform float uRadius;
 uniform float uBevel;      // 边缘环宽 px（折叠位移场的作用范围）
@@ -29,7 +30,6 @@ uniform float uEnvProj;    // 环境投影（0/1）：快靠近的元素投影�
 uniform float uPremult;    // 合成模式：1=预乘混合（单目标叠画多块玻璃），0=不透明写（逐层合成）
 uniform vec4 uSoftRect;    // 磨砂纹理在绘制缓冲中的原点和尺寸
 uniform sampler2D uSoft;   // 预模糊纹（分离高斯，见 BLUR_FRAG）——磨砂的唯一采样源
-// 轮廓与折射颜色显式读取基级。scissor 边界的导数可能令隐式 LOD 跳到粗 mip，产生红黑接缝。
 
 out vec4 outColor;
 
@@ -66,6 +66,11 @@ vec2 rectNormal(vec2 p, vec2 b, float r) {
 
 vec3 sampleSoft(vec2 pixel) {
   return textureLod(uSoft, (pixel - uSoftRect.xy) / uSoftRect.zw, 0.0).rgb;
+}
+
+// 显式 LOD 避免 scissor 边界导数导致红黑接缝。轮廓和反光共用画布坐标。
+vec3 sampleBackdrop(vec2 pixel, float bias) {
+  return textureLod(uBg, (pixel - uBgRect.xy) / uBgRect.zw, uBgLod + bias).rgb;
 }
 
 // 彩度向亮度两侧不对称扩张——玻色两模式共用的第二步骨架（系数是各自
@@ -161,7 +166,7 @@ void main() {
   const float fth = 0.5;
   if (sd > fth) {
     // 预乘模式：底上已有画面（下层玻璃/背景），体外无增量可加
-    outColor = uPremult > 0.5 ? vec4(0.0) : vec4(textureLod(uBg, frag / uRes, 0.0).rgb, 1.0);
+    outColor = uPremult > 0.5 ? vec4(0.0) : vec4(sampleBackdrop(frag, 0.0), 1.0);
     return;
   }
 
@@ -198,8 +203,7 @@ void main() {
   if (uRim != 0.0) {
     vec3 sheen = vec3(0.25);
     if (uEnvProj != 0.0) {
-      float lod = 1.5 + log2(max(float(textureSize(uBg, 0).x) / uRes.x, 1e-3));
-      sheen += textureLod(uBg, (frag + n2d * (uBevel + 12.0)) / uRes, lod).rgb * uEnvProj;
+      sheen += sampleBackdrop(frag + n2d * (uBevel + 12.0), 1.5) * uEnvProj;
     }
     float win = exp(-2.0 * max(depth, 0.0) / 11.0);
     float rimLine = exp(-max(depth, 0.0) / 1.6);
@@ -222,8 +226,10 @@ void main() {
   if (uPremult > 0.5) {
     // 预乘 over：玻璃体不透明（aa→1 时 alpha=1），轮廓过渡带按覆盖度渐变
     outColor = vec4(col * aa, aa);
+  } else if (aa < 1.0) {
+    outColor = vec4(mix(sampleBackdrop(frag, 0.0), col, aa), 1.0);
   } else {
-    outColor = vec4(mix(textureLod(uBg, frag / uRes, 0.0).rgb, col, aa), 1.0);
+    outColor = vec4(col, 1.0);
   }
 }`;
 
@@ -315,7 +321,12 @@ uniform float uLod;
 uniform int uCount;
 out vec4 outColor;
 void main() {
-  vec2 start = (gl_FragCoord.xy + uOrigin) / uRes - 0.5 * float(uCount - 1) * uStep;
+  vec2 uv = (gl_FragCoord.xy + uOrigin) / uRes;
+  if (uCount == 1) {
+    outColor = vec4(textureLod(uBg, uv, uLod).rgb, 1.0);
+    return;
+  }
+  vec2 start = uv - 0.5 * float(uCount - 1) * uStep;
   vec3 sum = vec3(0.0);
   for (int i = 0; i < uCount; i++) {
     sum += textureLod(uBg, start + float(i) * uStep, uLod).rgb;
@@ -433,8 +444,8 @@ function sourceSize(src) {
  */
 export function createLiquidGlass(canvas, opts = {}) {
   const { transparent = false, background } = opts;
-  // discard 保留目标中的历史像素，面板移入时仍可读到先前在该处绘制的背景。
-  const cropAnimation = transparent && background && !/\bdiscard\b|##/.test(background.replace(/\\\r?\n/g, ''));
+  // discard 可能保留上一帧的像素，宏拼接也可能生成该关键字。
+  const retainsHistory = !!background && /\bdiscard\b|##/.test(background.replace(/\\\r?\n/g, ''));
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: !!transparent, depth: false });
   if (!gl) throw new Error('需要 WebGL2');
   if (gl.getContextAttributes()?.alpha !== !!transparent) {
@@ -623,7 +634,7 @@ export function createLiquidGlass(canvas, opts = {}) {
       const replay = lost ? src : upload(src, preflipped);
       external = { src, preflipped, version, w, h, replay };
     }
-    if (alignedBg && (!external || !needsFrostResample(bg))) {
+    if (alignedBg && (!external || !needsResampling(bg))) {
       release(alignedBg);
       alignedBg = null;
     }
@@ -660,7 +671,7 @@ export function createLiquidGlass(canvas, opts = {}) {
       if (uniforms.uRes) gl.uniform2f(uniforms.uRes, width, height);
       if (uniforms.uTime) gl.uniform1f(uniforms.uTime, now * 0.001);
       // 透明叠层只读玻璃周围的当帧背景。局部视口保留全画布 gl_FragCoord 和 uRes。
-      if (dst && cropAnimation && uniforms.uTime) drawPatches(backgroundArea());
+      if (dst && transparent && !retainsHistory && uniforms.uTime) drawPatches(backgroundArea());
       else drawRegion();
     } else {
       gl.clearColor(0, 0, 0, 0);
@@ -674,10 +685,14 @@ export function createLiquidGlass(canvas, opts = {}) {
 
   function blit(src, dst) {
     bindTarget(dst, src.tex);
-    const { handle, uniforms } = programs.blit;
-    gl.useProgram(handle);
-    gl.uniform1i(uniforms.uBg, 0);
-    gl.uniform2f(uniforms.uRes, width, height);
+    if (src.w > width || src.h > height) {
+      useResample(src, 0, 0);
+    } else {
+      const { handle, uniforms } = programs.blit;
+      gl.useProgram(handle);
+      gl.uniform1i(uniforms.uBg, 0);
+      gl.uniform2f(uniforms.uRes, width, height);
+    }
     drawRegion();
   }
 
@@ -690,11 +705,27 @@ export function createLiquidGlass(canvas, opts = {}) {
     src.mipRevision = src.contentRevision;
   }
 
-  function needsFrostResample(src) {
+  function needsResampling(src) {
     if (src.w === 1 && src.h === 1) return false;
     const scale = src.w / width;
     // 等比缩小 2 的整数次幂时，已有 mip 的纹素中心恰好落在画布网格上。
     return scale < 1 || src.h !== height * scale || !Number.isInteger(Math.log2(scale));
+  }
+
+  function useResample(src, x, y) {
+    const sx = src.w / width, sy = src.h / height;
+    const common = Math.max(1, Math.min(sx, sy));
+    const count = Math.max(1, Math.round(Math.max(sx, sy) / common));
+    // 共同缩小量由 mip 提供，剩余的长轴足迹用等距采样积分。
+    prepareMips(src, common);
+    const { handle, uniforms: u } = programs.resample ??= program(gl, RESAMPLE_FRAG);
+    gl.useProgram(handle);
+    gl.uniform1i(u.uBg, 0);
+    gl.uniform2f(u.uRes, width, height);
+    gl.uniform2f(u.uOrigin, x, y);
+    gl.uniform2f(u.uStep, sx > sy ? 1 / (count * width) : 0, sy > sx ? 1 / (count * height) : 0);
+    gl.uniform1f(u.uLod, Math.log2(common));
+    gl.uniform1i(u.uCount, count);
   }
 
   function softBox(panel, reach) {
@@ -720,12 +751,13 @@ export function createLiquidGlass(canvas, opts = {}) {
     for (const panel of layout.visible) {
       if (layout.levels.length > 1 && panel.below.length) continue;
       const sigma = Math.max(panel.p.blur, 0.5);
-      const cell = Math.min(maxCell, kernelStep(sigma));
+      const reflection = panel.p.rim && panel.p.envProj;
+      // 反光在 LOD 1.5 插值，裁剪原点需要与第 2 级 mip 的四像素网格对齐。
+      const cell = Math.min(maxCell, Math.max(kernelStep(sigma), reflection ? 4 : 1));
       // 两趟高斯各延伸 3σ。额外 mip 单元覆盖缩小过滤和粗级别的线性插值。
       const pad = Math.ceil(3 * sigma) + 3 * cell + 1;
       const reach = deflection(panel.p) + 6 + DRAG_MARGIN + pad;
-      // 动画叠层的环境反光直接读取背景，采样范围计入面板的依赖半径。
-      const { x, y, w, h } = softBox(panel, transparent ? Math.max(reach, panel.reach) : reach);
+      const { x, y, w, h } = softBox(panel, transparent || reflection ? Math.max(reach, panel.reach) : reach);
       left = Math.min(left, x);
       bottom = Math.min(bottom, y);
       right = Math.max(right, x + w);
@@ -747,8 +779,8 @@ export function createLiquidGlass(canvas, opts = {}) {
     return layout.backgroundArea;
   }
 
-  function frostInput(src) {
-    if (src !== bg || !external || !needsFrostResample(src)) return src;
+  function canvasAlignedSource(src) {
+    if (src !== bg || !external || !needsResampling(src)) return src;
     let area = backgroundArea();
     if (alignedBg?.sourceRevision === src.contentRevision) {
       const prev = alignedBg.area;
@@ -766,21 +798,8 @@ export function createLiquidGlass(canvas, opts = {}) {
     alignedBg.x = cropX ? area.x : 0;
     alignedBg.y = cropY ? area.y : 0;
     allocate(alignedBg, cropX ? area.w : width, cropY ? area.h : height);
-    const sx = src.w / width, sy = src.h / height;
-    const lod = Math.max(0, Math.log2(Math.min(sx, sy)));
-    const divisor = 2 ** lod;
-    const count = Math.max(1, Math.round(Math.max(sx, sy) / divisor));
-    // 等比部分先取共同 mip，避免模糊垂直方向的细纹；剩余缩小量沿长轴均匀积分。
-    prepareMips(src, divisor);
-    const { handle, uniforms: u } = programs.resample ??= program(gl, RESAMPLE_FRAG);
     bindTarget(alignedBg.fbo, src.tex);
-    gl.useProgram(handle);
-    gl.uniform1i(u.uBg, 0);
-    gl.uniform2f(u.uRes, width, height);
-    gl.uniform2f(u.uOrigin, alignedBg.x, alignedBg.y);
-    gl.uniform2f(u.uStep, sx > sy ? 1 / (count * width) : 0, sy > sx ? 1 / (count * height) : 0);
-    gl.uniform1f(u.uLod, lod);
-    gl.uniform1i(u.uCount, count);
+    useResample(src, alignedBg.x, alignedBg.y);
     drawPatches(area, alignedBg.x, alignedBg.y);
     alignedBg.area = area;
     alignedBg.sourceRevision = src.contentRevision;
@@ -888,7 +907,7 @@ export function createLiquidGlass(canvas, opts = {}) {
     const firstRow = Math.max(0, area.y - pad);
     const lastRow = Math.min(height, area.y + area.h + pad);
     const result = reserveSoft(panel, w, h);
-    src = frostInput(src);
+    src = canvasAlignedSource(src);
     const inputW = src === alignedBg ? src.w : width;
     const inputH = src === alignedBg ? src.h : height;
     const footprint = Math.max(1, step * src.w / inputW);
@@ -923,19 +942,28 @@ export function createLiquidGlass(canvas, opts = {}) {
 
   function drawGlass(panel, src, soft, dst, premult) {
     const { p, shape } = panel;
-    if (p.rim && p.envProj) prepareMips(src, 2 ** 1.5 * src.w / width);
+    const reflection = p.rim && p.envProj;
+    const readsBackdrop = !premult || reflection;
+    if (readsBackdrop) src = canvasAlignedSource(src);
     bindTarget(dst, src.tex);
     gl.enable(gl.SCISSOR_TEST);
     gl.scissor(...panel.box);
     const { handle, uniforms: u } = programs.glass;
     gl.useProgram(handle);
     gl.uniform1i(u.uBg, 0);
+    if (readsBackdrop) {
+      const sampleWidth = src === alignedBg ? src.w : width;
+      const sampleHeight = src === alignedBg ? src.h : height;
+      const scale = src.w / sampleWidth;
+      prepareMips(src, scale * (reflection ? 2 ** 1.5 : 1));
+      gl.uniform4f(u.uBgRect, src.x ?? 0, src.y ?? 0, sampleWidth, sampleHeight);
+      gl.uniform1f(u.uBgLod, Math.log2(scale));
+    }
     gl.uniform1i(u.uSoft, 1);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, soft.tex);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform4f(u.uSoftRect, soft.x, soft.y, soft.w, soft.h);
-    gl.uniform2f(u.uRes, width, height);
     gl.uniform4f(u.uRect, panel.x, panel.y, panel.w / 2, panel.h / 2);
     gl.uniform1f(u.uRadius, p.radius);
     gl.uniform1f(u.uBevel, p.bevel);
@@ -948,7 +976,9 @@ export function createLiquidGlass(canvas, opts = {}) {
     gl.uniform1f(u.uTint, p.tint);
     gl.uniform1f(u.uEnvProj, p.envProj);
     gl.uniform1f(u.uPremult, premult);
+    if (premult) gl.enable(gl.BLEND);
     drawRegion();
+    if (premult) gl.disable(gl.BLEND);
     gl.disable(gl.SCISSOR_TEST);
   }
 
@@ -966,9 +996,7 @@ export function createLiquidGlass(canvas, opts = {}) {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     for (const panel of visible) {
       const soft = blurSource(bg, bg.contentRevision, panel);
-      gl.enable(gl.BLEND);
       drawGlass(panel, bg, soft, null, 1);
-      gl.disable(gl.BLEND);
     }
   }
 
@@ -1065,21 +1093,22 @@ export function createLiquidGlass(canvas, opts = {}) {
     return !external && !!programs.bg?.uniforms.uTime;
   }
 
-  function visibleAnimation() {
-    return animated() && (!transparent || layout?.visible.length > 0);
+  function needsAnimationFrame() {
+    return animated() && (retainsHistory || !transparent || layout?.visible.length > 0);
   }
 
   function paint(now, w, h, force) {
     if (disposed || lost || !resize(w, h)) return;
     const changed = syncPanels();
     layout ??= planLayers();
-    if (!force && !dirty && !changed && !visibleAnimation()) return;
+    if (!force && !dirty && !changed && !needsAnimationFrame()) return;
     gl.bindVertexArray(vao);
     gl.disable(gl.SCISSOR_TEST);
     gl.disable(gl.BLEND);
-    if (!layout.visible.length && transparent) {
+    const emptyWithoutHistory = !layout.visible.length && !retainsHistory;
+    if (emptyWithoutHistory && transparent) {
       drawBackdrop();
-    } else if (!layout.visible.length && animated()) {
+    } else if (emptyWithoutHistory && animated()) {
       drawBackground(now, null);
     } else {
       if (!external && (bgDirty || animated())) drawBackground(now, bg);
@@ -1104,7 +1133,7 @@ export function createLiquidGlass(canvas, opts = {}) {
   function frame(now) {
     raf = null;
     paint(now, undefined, undefined, false);
-    if (!onDemand || visibleAnimation()) queueFrame();
+    if (!onDemand || needsAnimationFrame()) queueFrame();
   }
 
   function cancelFrame() {
