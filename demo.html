@@ -64,14 +64,14 @@ SOFTWARE.
   --on-accent: #FFFFFF;
 
   /* Liquid Glass chrome — Light */
-  --glass-bg: rgba(255, 255, 255, 0.62);
-  --glass-bg-strong: rgba(255, 255, 255, 0.78);
-  --glass-blur: blur(20px) saturate(190%) brightness(1.04);
-  --glass-edge: rgba(255, 255, 255, 0.80);
-  --glass-edge-2: rgba(255, 255, 255, 0.18);
-  --glass-shadow: 0 10px 32px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
-  --glass-ring: rgba(0, 0, 0, 0.07);
-  --glass-rim-opacity: 0.9;
+  --glass-bg: rgba(248, 248, 250, 0.72);
+  --glass-bg-strong: rgba(250, 250, 252, 0.82);
+  --glass-blur: blur(26px) saturate(185%) brightness(1.02);
+  --glass-edge: rgba(255, 255, 255, 0.72);
+  --glass-edge-2: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.10), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --glass-ring: rgba(0, 0, 0, 0.08);
+  --glass-rim-opacity: 0.55;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
   --wallpaper:
@@ -117,14 +117,14 @@ SOFTWARE.
   --purple: #DB34F2;
   --pink: #FF375F;
 
-  --glass-bg: rgba(34, 34, 38, 0.58);
-  --glass-bg-strong: rgba(36, 36, 40, 0.76);
-  --glass-blur: blur(22px) saturate(180%) brightness(0.94);
-  --glass-edge: rgba(255, 255, 255, 0.24);
-  --glass-edge-2: rgba(255, 255, 255, 0.06);
-  --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.32);
-  --glass-ring: rgba(255, 255, 255, 0.09);
-  --glass-rim-opacity: 0.38;
+  --glass-bg: rgba(30, 30, 34, 0.66);
+  --glass-bg-strong: rgba(28, 28, 32, 0.78);
+  --glass-blur: blur(26px) saturate(175%) brightness(0.96);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-edge-2: rgba(255, 255, 255, 0.04);
+  --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.44), 0 1px 2px rgba(0, 0, 0, 0.28);
+  --glass-ring: rgba(255, 255, 255, 0.10);
+  --glass-rim-opacity: 0.24;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.40), 0 10px 28px rgba(0, 0, 0, 0.30);
   --wallpaper:
@@ -132,6 +132,35 @@ SOFTWARE.
     radial-gradient(90% 80% at 90% 10%, #122647 0%, transparent 54%),
     radial-gradient(90% 90% at 50% 100%, #24173e 0%, transparent 58%),
     #0b0b10;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance]) {
+    --bg: #000000;
+    --bg-2: #1C1C1E;
+    --bg-3: #2C2C2E;
+    --grouped: #000000;
+    --grouped-2: #1C1C1E;
+    --label: #FFFFFF;
+    --label-2: rgba(235, 235, 245, 0.62);
+    --label-3: rgba(235, 235, 245, 0.34);
+    --sep: rgba(84, 84, 88, 0.58);
+    --fill: rgba(120, 120, 128, 0.36);
+    --fill-2: rgba(120, 120, 128, 0.30);
+    --fill-3: rgba(118, 118, 128, 0.22);
+    --fill-4: rgba(116, 116, 128, 0.16);
+    --glass-bg: rgba(30, 30, 34, 0.66);
+    --glass-bg-strong: rgba(28, 28, 32, 0.78);
+    --glass-edge: rgba(255, 255, 255, 0.16);
+    --glass-edge-2: rgba(255, 255, 255, 0.04);
+    --glass-ring: rgba(255, 255, 255, 0.10);
+    --glass-rim-opacity: 0.24;
+    --wallpaper:
+      radial-gradient(120% 90% at 10% 0%, #3a1f2d 0%, transparent 54%),
+      radial-gradient(90% 80% at 90% 10%, #122647 0%, transparent 54%),
+      radial-gradient(90% 90% at 50% 100%, #24173e 0%, transparent 58%),
+      #0b0b10;
+  }
 }
 
 @media (prefers-contrast: more) {
@@ -247,85 +276,65 @@ svg.i.f { fill: currentColor; stroke: none; }
 }
 .glass.strong { background: var(--glass-bg-strong); }
 
-/* Floating toolbar capsules */
+/* Shared top-left monochrome Liquid Glass navigation bar */
 .topbar {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 30;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: var(--topbar-inset) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
   pointer-events: none;
 }
 .topbar > * { flex: none; }
 .topbar > .tb-group { pointer-events: auto; }
-.topbar nav .tb-btn { font-weight: 600; }
-.topbar button.tb-btn { width: 32px; padding: 0; }
-.topbar .tb-btn:active { transform: none; }
-.brand-pill {
-  display: inline-flex; align-items: center; gap: 8px;
-  height: 32px; padding: 0 10px 0 4px;
-}
-.brand-mark {
-  display: grid; place-items: center; width: 26px; height: 26px;
-  border-radius: 8px; color: #fff; font-size: 14px;
-  background: linear-gradient(140deg, #5EB6FF, #6155F5 55%, #CB30E0);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 6px rgba(97,85,245,0.32);
-}
-.brand-pill b { font-size: 13.5px; font-weight: 650; letter-spacing: -0.02em; }
-.nav-sep { width: 1px; height: 16px; background: var(--sep); margin: 0 4px; }
-@media (max-width: 960px) {
-  .brand-pill b { display: none; }
-}
-@media (max-width: 480px) {
-  .topbar { gap: 4px; padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); }
-  .topbar :is(.brand-pill, .nav-sep), .topbar nav svg { display: none; }
-  .topbar nav .tb-btn { padding-inline: 6px; }
-}
 .tb-group {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: var(--topbar-height);
-  padding: 4px;
+  height: 36px;
+  padding: 3px;
   border-radius: var(--r-capsule);
 }
 .tb-btn {
-  height: 32px;
-  min-width: 32px;
-  padding: 0 11px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 12px;
   border-radius: var(--r-capsule);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--label);
   text-decoration: none;
   white-space: nowrap;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform 0.16s var(--spring);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .tb-btn svg { font-size: 15px; }
+.topbar button.tb-btn { width: 30px; padding: 0; }
 .tb-btn:hover { background: var(--fill-3); }
-.tb-btn:active { transform: scale(0.95); }
 .tb-btn[aria-pressed="true"],
 .tb-btn.active {
   background: var(--bg-3);
   color: var(--label);
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
 }
 [data-appearance="dark"] .tb-btn[aria-pressed="true"],
 [data-appearance="dark"] .tb-btn.active {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.16);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
-.tb-btn.accent-on[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: none;
+@media (max-width: 680px) {
+  .topbar {
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  }
 }
 
 /* HIG Buttons (capsule, role hierarchy via style) */
@@ -365,34 +374,34 @@ svg.i.f { fill: currentColor; stroke: none; }
 /* HIG Switch with transient Liquid Glass glow */
 .switch {
   position: relative;
-  width: 44px;
-  height: 26px;
+  width: 38px;
+  height: 22px;
   flex: none;
-  border-radius: 13px;
+  border-radius: 11px;
   background: var(--fill);
-  transition: background 0.24s var(--ease);
+  transition: background 0.22s var(--ease);
 }
 .switch::after {
   content: "";
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 22px;
-  height: 22px;
-  border-radius: 11px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
   background: #FFFFFF;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16), 0 1px 1px rgba(0, 0, 0, 0.08);
-  transition: transform 0.28s var(--spring), width 0.2s var(--spring), left 0.2s, background 0.2s;
+  box-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.16), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+  transition: transform 0.26s var(--spring), width 0.18s var(--spring), left 0.18s, background 0.18s;
 }
 .switch[aria-checked="true"] { background: var(--green); }
-.switch[aria-checked="true"]::after { transform: translateX(18px); }
-.switch:active::after { width: 28px; }
-.switch[aria-checked="true"]:active::after { left: -4px; }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.switch:active::after { width: 23px; }
+.switch[aria-checked="true"]:active::after { left: -3px; }
 .switch.glassing::after {
-  background: rgba(255, 255, 255, 0.60);
+  background: rgba(255, 255, 255, 0.62);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
-  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.85), inset 0 1px 1px #FFFFFF, 0 4px 12px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.85), inset 0 1px 1px #FFFFFF, 0 4px 10px rgba(0, 0, 0, 0.20);
 }
 
 /* HIG Segmented Control with spring-sliding thumb */
@@ -445,50 +454,61 @@ svg.i.f { fill: currentColor; stroke: none; }
 /* HIG Slider with transient Liquid Glass knob while dragging */
 .slider {
   position: relative;
-  height: 24px;
+  height: 22px;
   display: flex;
   align-items: center;
   cursor: pointer;
   touch-action: none;
   flex: none;
   min-width: 110px;
-  margin: 0 12px;
+  margin: 0 10px;
 }
 .slider .track {
   position: absolute;
-  left: -12px;
-  right: -12px;
-  height: 5px;
-  border-radius: 3px;
+  left: -10px;
+  right: -10px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--fill);
+}
+.slider .tick {
+  position: absolute;
+  top: 50%;
+  width: 1.5px;
+  height: 8px;
+  margin-left: -0.75px;
+  transform: translateY(-50%);
+  border-radius: 1px;
+  background: var(--label-3);
+  pointer-events: none;
 }
 .slider .fillbar {
   position: absolute;
-  left: -12px;
-  height: 5px;
-  border-radius: 3px;
+  left: -10px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--accent);
 }
 .slider .knob {
   position: absolute;
-  width: 24px;
-  height: 16px;
-  margin-left: -12px;
-  border-radius: 8px;
+  width: 20px;
+  height: 14px;
+  margin-left: -10px;
+  border-radius: 7px;
   background: #FFFFFF;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.20), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
-  transition: transform 0.24s var(--spring), background 0.18s, box-shadow 0.2s;
+  box-shadow: 0 1.5px 5px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  transition: transform 0.22s var(--spring), background 0.16s, box-shadow 0.18s;
 }
 .slider.dragging .knob {
-  transform: scale(1.32);
-  background: rgba(255, 255, 255, 0.42);
-  -webkit-backdrop-filter: blur(2px) saturate(1.6);
-  backdrop-filter: blur(2px) saturate(1.6);
+  transform: scale(1.36);
+  background: rgba(255, 255, 255, 0.36);
+  -webkit-backdrop-filter: blur(2px) saturate(1.7);
+  backdrop-filter: blur(2px) saturate(1.7);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.95),
     inset 0 -1px 1px rgba(0, 0, 0, 0.10),
     0 0 0 0.5px rgba(255, 255, 255, 0.90),
-    0 6px 18px rgba(0, 0, 0, 0.22);
+    0 6px 16px rgba(0, 0, 0, 0.22);
 }
 
 /* Inset Grouped List */
@@ -561,231 +581,6 @@ svg.i.f { fill: currentColor; stroke: none; }
 </style>
 </head>
 <body>
-<template id="sandbox" data-title="Liquid Glass · 液态玻璃调参沙盒">
-<style>
-  html, body { height: 100%; overflow: hidden; background: #0c0e14; }
-  #stage {
-    position: fixed; inset: 0; width: 100%; height: 100%;
-    display: block; cursor: grab; touch-action: none;
-  }
-  #stage:active { cursor: grabbing; }
-
-  .fps-pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    height: 32px; padding: 0 11px; border-radius: var(--r-capsule);
-    font-size: 12px; font-weight: 500; color: var(--label-2);
-  }
-  .fps-dot {
-    width: 7px; height: 7px; border-radius: 50%; background: var(--label-3);
-    transition: background 0.25s var(--ease);
-  }
-  .fps-pill.live .fps-dot { background: var(--green); box-shadow: 0 0 8px color-mix(in srgb, var(--green) 70%, transparent); }
-  #fps { min-width: 4em; white-space: nowrap; }
-
-  /* Bottom Floating Dock (panel management) */
-  .dock {
-    position: fixed; z-index: 25; left: 12px; bottom: max(12px, env(safe-area-inset-bottom));
-    display: inline-flex; align-items: center; gap: 2px;
-    height: 44px; padding: 4px; border-radius: var(--r-capsule);
-  }
-  .dock .tb-btn { height: 36px; padding: 0 12px; font-size: 12.5px; }
-  .dock-hint {
-    margin-left: 8px; padding: 0 12px; height: 36px; border-radius: var(--r-capsule);
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; color: var(--label-2); pointer-events: none;
-  }
-
-  /* Right Floating Liquid Glass Inspector */
-  .inspector {
-    position: fixed; z-index: 40; top: 12px; right: 12px; bottom: 12px; width: 312px;
-    border-radius: var(--r-panel);
-    display: flex; flex-direction: column; overflow: hidden;
-    transition: transform var(--dur) var(--spring), opacity var(--dur-fast) var(--ease);
-  }
-  body.panel-hidden .inspector {
-    transform: translateX(calc(100% + 24px));
-    opacity: 0;
-    pointer-events: none;
-  }
-  .grabber { display: none; }
-  .insp-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 14px 14px 10px 16px;
-    border-bottom: 0.5px solid var(--sep);
-    flex: none;
-  }
-  .insp-head h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.02em; }
-  .insp-head p { margin: 1px 0 0; font-size: 11.5px; color: var(--label-2); }
-
-  .insp-body {
-    flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 16px;
-    scrollbar-width: none;
-  }
-  .insp-body::-webkit-scrollbar { display: none; }
-  .insp-foot {
-    flex: none; display: grid; grid-template-columns: 1fr 1.25fr; gap: 8px;
-    padding: 10px 14px 12px;
-    border-top: 0.5px solid var(--sep);
-  }
-
-  .preset-grid {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
-  }
-  .preset-grid .btn { width: 100%; padding: 0 8px; }
-
-  .bg-note {
-    margin: 7px 4px 0; font-size: 11.5px; color: var(--label-2); line-height: 1.4;
-  }
-
-  /* Slider rows inside inset grouped list */
-  .slider-li {
-    flex-direction: column; align-items: stretch; gap: 4px; padding: 7px 12px 6px;
-  }
-  .slider-top {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  }
-  .slider-name { font-size: 13px; font-weight: 500; }
-  .slider-val {
-    font-size: 12px; font-weight: 550; color: var(--label-2);
-    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
-  }
-
-  /* Switch rows */
-  .toggle-meta { display: flex; flex-direction: column; gap: 1px; }
-  .toggle-meta b { font-size: 13px; font-weight: 500; }
-  .toggle-meta span { font-size: 11px; color: var(--label-2); }
-
-  /* Fallback when WebGL2 is unavailable */
-  .fallback { display: none; }
-  .css-fallback { background: var(--wallpaper); }
-  .css-fallback :is(#stage, .topbar > :not(nav), .dock, .inspector, .toast) { display: none; }
-  .css-fallback .fallback {
-    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    display: flex; flex-direction: column; gap: 8px;
-    width: min(360px, calc(100% - 32px)); padding: 24px; border-radius: var(--r-panel);
-  }
-  .css-fallback .fallback b { font-size: 17px; }
-  .css-fallback .fallback p { margin: 0; font-size: 13.5px; color: var(--label-2); }
-
-  @media (max-width: 960px) {
-    .dock-hint { display: none; }
-    .inspector { top: calc(var(--topbar-inset) + var(--topbar-height) + 10px); }
-  }
-  @media (max-width: 680px) {
-    .fps-pill { display: none; }
-    .dock { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); justify-content: space-between; }
-    .dock .tb-btn { flex: 1; padding: 0 6px; font-size: 12px; }
-    .dock .tb-btn span { display: none; }
-    .inspector {
-      top: auto; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom));
-      width: auto; max-height: 52dvh; border-radius: 28px;
-    }
-    body.panel-hidden .inspector { transform: translateY(calc(100% + 24px)); }
-    body:not(.panel-hidden) .dock { opacity: 0; pointer-events: none; }
-    .grabber {
-      display: block; width: 36px; height: 5px; border-radius: 3px;
-      background: var(--label-3); margin: 8px auto 0; flex: none;
-    }
-    .insp-head { padding-top: 8px; }
-  }
-</style>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2c3.6 4.4 6.2 7.6 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.4 2.6-6.6 6.2-11z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></symbol>
-    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></symbol>
-    <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15M17 8.5h1.5M17 11.5h1.5"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
-    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="3.5"/><path d="M12 9.5v5M9.5 12h5"/></symbol>
-    <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 9v6M9 12h6"/></symbol>
-    <symbol id="i-layers" viewBox="0 0 24 24"><rect x="3.5" y="8" width="12.5" height="12.5" rx="3"/><path d="M8 8V5.5A2.5 2.5 0 0 1 10.5 3H18a2.5 2.5 0 0 1 2.5 2.5V13a2.5 2.5 0 0 1-2.5 2.5H16"/></symbol>
-    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 7v5h5"/></symbol>
-    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12.5" rx="2.5"/><path d="M5 15.5h-.5A1.5 1.5 0 0 1 3 14V5a1.5 1.5 0 0 1 1.5-1.5H14A1.5 1.5 0 0 1 15.5 5v.5"/></symbol>
-    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4M8.5 10.5H6.5v10h11v-10h-2"/></symbol>
-    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V5.5l11-2V15"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="15" r="2.5"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--bg)"/><circle cx="15" cy="17" r="2.5" fill="var(--bg)"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16.3 9.5"/></symbol>
-  </defs>
-</svg>
-
-<canvas id="stage"></canvas>
-
-<div class="fallback glass strong" role="status">
-  <b>需要 WebGL2</b>
-  <p>当前浏览器使用 CSS 磨砂降级预览。启用 WebGL2 后可拖动玻璃面板、查看实时折射与调整光学参数。</p>
-</div>
-
-<header class="topbar">
-  <nav class="tb-group glass" aria-label="演示切换">
-    <div class="brand-pill">
-      <span class="brand-mark"><svg class="i"><use href="#i-drop"/></svg></span>
-      <b>Liquid Glass</b>
-    </div>
-    <span class="nav-sep" aria-hidden="true"></span>
-    <a class="tb-btn active" href="?view=sandbox" aria-current="page"><svg class="i"><use href="#i-sliders"/></svg><span>调参沙盒</span></a>
-    <a class="tb-btn" href="?view=cover"><svg class="i"><use href="#i-music"/></svg><span>唱片封面</span></a>
-  </nav>
-
-  <div class="tb-group glass" id="appearanceGroup" role="group" aria-label="界面外观">
-    <button class="tb-btn" data-ap="light" aria-label="浅色外观" title="浅色"><svg class="i"><use href="#i-sun"/></svg></button>
-    <button class="tb-btn" data-ap="dark" aria-label="深色外观" title="深色"><svg class="i"><use href="#i-moon"/></svg></button>
-    <button class="tb-btn" data-ap="auto" aria-label="跟随系统外观" title="跟随系统"><svg class="i"><use href="#i-auto"/></svg></button>
-  </div>
-
-  <div class="tb-group glass">
-    <button class="tb-btn accent-on" id="toggleInspector" aria-controls="panel" aria-expanded="true" aria-label="切换检查器" title="显示或隐藏检查器">
-      <svg class="i"><use href="#i-sidebar"/></svg>
-    </button>
-  </div>
-
-  <div class="fps-pill glass" id="fpsPill" aria-live="off">
-    <span class="fps-dot"></span><span id="fps" class="tnum">按需绘制</span>
-  </div>
-</header>
-
-<div class="dock glass" id="dock" role="toolbar" aria-label="玻璃面板操作"></div>
-
-<aside class="inspector glass strong" id="panel" aria-label="光学检查器">
-  <span class="grabber" aria-hidden="true"></span>
-  <div class="insp-head">
-    <div>
-      <h1>光学检查器</h1>
-      <p>屏幕空间折射 · 线性磨砂 · 双模玻色</p>
-    </div>
-    <button class="btn gray icon small" id="collapse" aria-label="收起检查器" title="收起">
-      <svg class="i"><use href="#i-x"/></svg>
-    </button>
-  </div>
-
-  <div class="insp-body">
-    <div class="sec-head">预设</div>
-    <div class="preset-grid" id="presets"></div>
-
-    <div class="sec-head">背景</div>
-    <div class="seg cap" id="bgSeg">
-      <span class="thumb"></span>
-    </div>
-    <p class="bg-note" id="pattern-note" hidden>从左到右分别为 1、2、4 设备像素：上排条纹，下排棋盘。</p>
-
-    <div class="sec-head">光学参数</div>
-    <div class="list" id="sliders"></div>
-
-    <div class="sec-head">渲染选项</div>
-    <div class="list" id="toggles"></div>
-  </div>
-
-  <div class="insp-foot">
-    <button class="btn tinted" id="copy"><svg class="i"><use href="#i-copy"/></svg>复制参数</button>
-    <button class="btn filled" id="share"><svg class="i"><use href="#i-share"/></svg>分享场景</button>
-  </div>
-</aside>
-
-<div class="toast glass strong" id="toast" role="status" aria-live="polite">
-  <svg class="i"><use href="#i-check"/></svg>
-  <span class="toast-text"></span>
-</div>
-</template>
 <template id="cover" data-title="唱片封面实验 · Liquid Glass">
 <style>
   html, body { min-height: 100svh; }
@@ -801,10 +596,10 @@ svg.i.f { fill: currentColor; stroke: none; }
 
   /* Main editorial grid */
   main {
-    min-height: calc(100svh - 68px);
+    min-height: 100svh;
     display: grid; align-content: center;
     max-width: 1140px; margin: 0 auto;
-    padding: 12px clamp(16px, 4.5vw, 48px) max(32px, env(safe-area-inset-bottom));
+    padding: max(64px, calc(env(safe-area-inset-top) + 56px)) clamp(16px, 4.5vw, 48px) max(32px, env(safe-area-inset-bottom));
   }
   article {
     display: grid;
@@ -845,7 +640,7 @@ svg.i.f { fill: currentColor; stroke: none; }
     pointer-events: none; display: block;
   }
 
-  /* Apple Music Liquid Glass MiniPlayer Overlay */
+  /* Liquid Glass MiniPlayer Overlay */
   #player {
     position: absolute;
     width: 80%; height: 13.5%;
@@ -930,7 +725,7 @@ svg.i.f { fill: currentColor; stroke: none; }
     font-size: 12px; color: var(--label-2); text-align: center;
   }
 
-  /* Right Controls Column (Apple HIG Card Stack) */
+  /* Right Controls Column */
   .controls { display: flex; flex-direction: column; gap: 14px; }
   .hero-copy { padding: 0 4px; }
   .kicker {
@@ -992,17 +787,11 @@ svg.i.f { fill: currentColor; stroke: none; }
   @media (max-width: 820px) {
     article { grid-template-columns: 1fr; gap: 22px; }
     #sleeve { width: min(100%, 56svh, 460px); }
-    main { align-content: start; padding-top: 8px; }
+    main { align-content: start; padding-top: max(60px, calc(env(safe-area-inset-top) + 52px)); }
   }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2c3.6 4.4 6.2 7.6 6.2 11a6.2 6.2 0 0 1-12.4 0c0-3.4 2.6-6.6 6.2-11z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></symbol>
-    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></symbol>
-    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="var(--bg)"/><circle cx="15" cy="17" r="2.5" fill="var(--bg)"/></symbol>
-    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.5V5.5l11-2V15"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="15" r="2.5"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 4.8c0-.8.9-1.3 1.6-.9l11 6.7c.7.4.7 1.4 0 1.8l-11 6.7c-.7.4-1.6-.1-1.6-.9z"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></symbol>
     <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="M3.5 17l5-5 4 4 3-3 5 5"/></symbol>
@@ -1016,19 +805,9 @@ svg.i.f { fill: currentColor; stroke: none; }
 
 <header class="topbar">
   <nav class="tb-group glass" aria-label="演示切换">
-    <div class="brand-pill">
-      <span class="brand-mark"><svg class="i"><use href="#i-drop"/></svg></span>
-      <b>Liquid Glass</b>
-    </div>
-    <span class="nav-sep" aria-hidden="true"></span>
-    <a class="tb-btn" href="?view=sandbox"><svg class="i"><use href="#i-sliders"/></svg><span>调参沙盒</span></a>
-    <a class="tb-btn active" href="?view=cover" aria-current="page"><svg class="i"><use href="#i-music"/></svg><span>唱片封面</span></a>
+    <a class="tb-btn active" href="?view=cover" aria-current="page">唱片封面</a>
+    <a class="tb-btn" href="?view=sandbox">调参沙盒</a>
   </nav>
-  <div class="tb-group glass" id="appearanceGroup" role="group" aria-label="界面外观">
-    <button class="tb-btn" data-ap="light" aria-label="浅色外观" title="浅色"><svg class="i"><use href="#i-sun"/></svg></button>
-    <button class="tb-btn" data-ap="dark" aria-label="深色外观" title="深色"><svg class="i"><use href="#i-moon"/></svg></button>
-    <button class="tb-btn" data-ap="auto" aria-label="跟随系统外观" title="跟随系统"><svg class="i"><use href="#i-auto"/></svg></button>
-  </div>
 </header>
 
 <main>
@@ -1072,6 +851,16 @@ svg.i.f { fill: currentColor; stroke: none; }
           <span class="field-label"><span>玻璃下磨砂</span><output id="frost-value">σ = 4 px</output></span>
           <div id="frostSlider"></div>
         </div>
+
+        <div class="field-group">
+          <span class="field-label"><span>界面外观</span></span>
+          <div class="seg cap" id="appearanceSeg">
+            <span class="thumb"></span>
+            <button data-v="light">浅色</button>
+            <button data-v="dark">深色</button>
+            <button data-v="auto">自动</button>
+          </div>
+        </div>
       </div>
 
       <div class="card glass strong">
@@ -1095,6 +884,419 @@ svg.i.f { fill: currentColor; stroke: none; }
 
 <div class="toast glass strong" id="toast" role="status" aria-live="polite">
   <svg class="i"><use href="#i-info"/></svg>
+  <span class="toast-text"></span>
+</div>
+</template>
+<template id="sandbox" data-title="液态玻璃调参沙盒 · Liquid Glass">
+<style>
+  html, body { height: 100%; overflow: hidden; background: var(--bg); }
+  #stage {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab; touch-action: none;
+  }
+  #stage:active { cursor: grabbing; }
+
+  /* Floating reopen trigger — appears only when inspector is collapsed */
+  .reopen-wrap {
+    pointer-events: none; opacity: 0; transform: scale(0.92);
+    transition: opacity var(--dur-fast) var(--ease), transform var(--dur) var(--spring);
+  }
+  body.panel-hidden .reopen-wrap {
+    pointer-events: auto; opacity: 1; transform: none;
+  }
+
+  /* macOS-proportioned Floating Inspector (HIG §4.4.5 / §4.5.4 / §6.5) */
+  .inspector {
+    position: fixed; z-index: 40;
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: 276px;
+    border-radius: 20px;
+    display: flex; flex-direction: column; overflow: hidden;
+    transition: transform var(--dur) var(--spring), opacity var(--dur-fast) var(--ease);
+  }
+  body.panel-hidden .inspector {
+    transform: translateX(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .grabber { display: none; }
+
+  .insp-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 10px 10px 12px;
+    border-bottom: 0.5px solid var(--sep);
+    flex: none;
+  }
+  .insp-head .seg {
+    flex: 1; height: 28px; padding: 2px; border-radius: 8px; font-size: 12px;
+  }
+  .insp-head .seg button,
+  .insp-head .seg .thumb { border-radius: 6px; }
+  .insp-collapse {
+    width: 28px; height: 28px; flex: none; border-radius: 8px;
+    display: grid; place-items: center; color: var(--label-2);
+    transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  }
+  .insp-collapse:hover { background: var(--fill-3); color: var(--label); }
+  .insp-collapse svg { font-size: 15px; }
+
+  .insp-body {
+    flex: 1; min-height: 0; overflow-y: auto;
+    padding: 12px;
+    scrollbar-width: none;
+  }
+  .insp-body::-webkit-scrollbar { display: none; }
+  .pane[hidden] { display: none; }
+
+  .grp-label {
+    font-size: 11px; font-weight: 600; color: var(--label-2);
+    margin: 14px 2px 7px; letter-spacing: 0.01em;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .grp-label:first-child { margin-top: 0; }
+  .grp-hint { font-weight: 450; color: var(--label-3); font-size: 10.5px; }
+
+  /* Tactile miniature material preset swatches (3x2) */
+  .swatch-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  }
+  .swatch {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 5px 4px 6px; border-radius: 10px;
+    background: var(--fill-4);
+    box-shadow: inset 0 0 0 0.5px var(--sep);
+    transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform 0.16s var(--spring);
+  }
+  .swatch:hover { background: var(--fill-3); }
+  .swatch:active { transform: scale(0.97); }
+  .swatch[aria-pressed="true"] {
+    background: var(--bg-3);
+    box-shadow: 0 0 0 1.5px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+  [data-appearance="dark"] .swatch[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.10);
+    box-shadow: 0 0 0 1.5px var(--accent), 0 2px 8px rgba(0, 0, 0, 0.30);
+  }
+  .swatch-chip {
+    width: 100%; height: 22px; border-radius: 6px; position: relative; overflow: hidden;
+    box-shadow: inset 0 0 0 0.5px rgba(128, 128, 128, 0.25);
+  }
+  .swatch-chip::after {
+    content: ""; position: absolute; inset: 3px 6px; border-radius: 4px;
+    border: 0.5px solid rgba(255, 255, 255, 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  .swatch[data-preset="默认"] .swatch-chip { background: linear-gradient(125deg, #2B599E 0%, #5B89C7 55%, #DFC9AE 100%); }
+  .swatch[data-preset="默认"] .swatch-chip::after { background: rgba(255, 255, 255, 0.28); backdrop-filter: blur(1px); }
+  .swatch[data-preset="清透"] .swatch-chip { background: linear-gradient(125deg, #1E3F74 0%, #E05C3A 58%, #EAE4DA 100%); }
+  .swatch[data-preset="清透"] .swatch-chip::after { background: rgba(255, 255, 255, 0.08); }
+  .swatch[data-preset="重磨砂"] .swatch-chip { background: linear-gradient(125deg, #6E88A8 0%, #C6C2BC 55%, #E7E3DC 100%); }
+  .swatch[data-preset="重磨砂"] .swatch-chip::after { background: rgba(255, 255, 255, 0.54); }
+  .swatch[data-preset="深色玻璃"] .swatch-chip { background: linear-gradient(125deg, #16243A 0%, #314866 60%, #7C5C4E 100%); }
+  .swatch[data-preset="深色玻璃"] .swatch-chip::after { background: rgba(12, 14, 18, 0.58); border-color: rgba(255, 255, 255, 0.28); }
+  .swatch[data-preset="强折射"] .swatch-chip { background: linear-gradient(125deg, #1E3964 0%, #3F6FA8 44%, #EDE6DA 50%, #D99B72 78%, #263A56 100%); }
+  .swatch[data-preset="强折射"] .swatch-chip::after { background: rgba(255, 255, 255, 0.22); box-shadow: inset 0 0 0 1.25px rgba(255, 255, 255, 0.78); }
+  .swatch[data-preset="超色散"] .swatch-chip { background: linear-gradient(125deg, #253652 0%, #D96846 48%, #5AA0D6 100%); }
+  .swatch[data-preset="超色散"] .swatch-chip::after { background: rgba(255, 255, 255, 0.20); box-shadow: inset 1.5px 0 0 rgba(255, 80, 90, 0.75), inset -1.5px 0 0 rgba(70, 175, 255, 0.8); }
+  .swatch span {
+    font-size: 11px; font-weight: 500; color: var(--label); line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  /* Compact macOS Inspector Slider Rows */
+  .param-list { display: flex; flex-direction: column; gap: 6px; }
+  .param-row { display: flex; flex-direction: column; gap: 1px; }
+  .param-top {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 0 2px;
+  }
+  .param-name {
+    font-size: 12px; font-weight: 500; color: var(--label);
+    cursor: default; user-select: none; -webkit-user-select: none;
+  }
+  .param-name.modified::after {
+    content: ""; display: inline-block; width: 4px; height: 4px;
+    border-radius: 50%; background: var(--accent); margin-left: 5px;
+    vertical-align: 2px; opacity: 0.8;
+  }
+  .param-val {
+    font-size: 11px; font-weight: 500; color: var(--label-2);
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+
+  /* Clean single-line toggle rows */
+  .toggle-list {
+    border-radius: 11px;
+    background: var(--fill-4);
+    box-shadow: inset 0 0 0 0.5px var(--sep);
+    overflow: hidden;
+  }
+  .toggle-row {
+    position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 34px; padding: 0 10px;
+    font-size: 12.5px; font-weight: 500;
+  }
+  .toggle-row + .toggle-row::before {
+    content: ""; position: absolute; top: 0; left: 10px; right: 0;
+    border-top: 0.5px solid var(--sep);
+  }
+
+  /* Stage Tab — Visual Background Gallery (2x3) */
+  .bg-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px;
+  }
+  .bg-card {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 4px 4px 6px; border-radius: 11px;
+    background: var(--fill-4);
+    box-shadow: inset 0 0 0 0.5px var(--sep);
+    text-align: left;
+    transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform 0.16s var(--spring);
+  }
+  .bg-card:hover { background: var(--fill-3); }
+  .bg-card:active { transform: scale(0.98); }
+  .bg-card[aria-pressed="true"] {
+    background: var(--bg-3);
+    box-shadow: 0 0 0 1.5px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+  [data-appearance="dark"] .bg-card[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.10);
+  }
+  .bg-thumb {
+    width: 100%; aspect-ratio: 16 / 10; border-radius: 7px; display: block;
+    background: var(--bg-2);
+    box-shadow: inset 0 0 0 0.5px rgba(128, 128, 128, 0.22);
+  }
+  .bg-card span {
+    font-size: 11.5px; font-weight: 500; color: var(--label);
+    padding: 0 4px; line-height: 1.2;
+  }
+  .bg-note {
+    margin: 7px 2px 0; font-size: 11px; color: var(--label-2); line-height: 1.45;
+  }
+
+  /* File upload & custom photo row */
+  .photo-row {
+    display: flex; gap: 6px; margin-top: 8px;
+  }
+  .file-btn {
+    position: relative; flex: 1; height: 30px; padding: 0 10px;
+    border-radius: 9px; background: var(--fill-3); color: var(--label);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 12px; font-weight: 500; cursor: pointer; overflow: hidden;
+    transition: background var(--dur-fast) var(--ease);
+  }
+  .file-btn:hover { background: var(--fill-2); }
+  .file-btn input {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .file-btn:focus-within {
+    outline: 3px solid color-mix(in srgb, var(--accent) 68%, transparent); outline-offset: 2px;
+  }
+  .photo-clear {
+    height: 30px; padding: 0 10px; border-radius: 9px;
+    background: var(--fill-3); color: var(--label-2); font-size: 12px; font-weight: 500;
+  }
+  .photo-clear:hover { background: var(--fill-2); color: var(--label); }
+  .photo-clear[hidden] { display: none; }
+
+  /* Stage Panel Action Grid (2x2 monochrome tiles) */
+  .action-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+  }
+  .act-tile {
+    height: 34px; padding: 0 10px; border-radius: 9px;
+    background: var(--fill-4); box-shadow: inset 0 0 0 0.5px var(--sep);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 12px; font-weight: 500; color: var(--label);
+    transition: background var(--dur-fast) var(--ease), transform 0.16s var(--spring);
+  }
+  .act-tile:hover { background: var(--fill-3); }
+  .act-tile:active { transform: scale(0.97); }
+  .act-tile svg { font-size: 14px; color: var(--label-2); }
+
+  /* Compact Appearance Segmented Control inside Stage Tab */
+  .ap-seg { height: 28px; border-radius: 8px; font-size: 12px; }
+  .ap-seg button, .ap-seg .thumb { border-radius: 6px; }
+
+  .kbd-hint {
+    margin: 12px 2px 0; font-size: 11px; color: var(--label-3); line-height: 1.5;
+  }
+  .kbd-hint kbd {
+    font-family: var(--font); font-size: 10.5px; padding: 1px 5px;
+    border-radius: 5px; background: var(--fill-3); color: var(--label-2);
+    box-shadow: inset 0 0 0 0.5px var(--sep);
+  }
+
+  /* Quiet macOS Footer Bar */
+  .insp-foot {
+    flex: none; height: 42px; padding: 0 10px 0 12px;
+    border-top: 0.5px solid var(--sep);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .foot-status {
+    font-size: 11px; color: var(--label-2);
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .foot-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  .foot-btn {
+    height: 26px; padding: 0 9px; border-radius: 7px;
+    background: var(--fill-3); color: var(--label);
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11.5px; font-weight: 500;
+    transition: background var(--dur-fast) var(--ease), transform 0.16s var(--spring);
+  }
+  .foot-btn:hover { background: var(--fill-2); }
+  .foot-btn:active { transform: scale(0.96); }
+  .foot-btn svg { font-size: 13px; color: var(--label-2); }
+
+  /* Full-stage drag-and-drop photo veil */
+  .drop-veil {
+    position: fixed; inset: 14px; z-index: 60; border-radius: 22px;
+    border: 1.5px dashed var(--accent);
+    background: color-mix(in srgb, var(--glass-bg-strong) 84%, transparent);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    display: grid; place-items: center;
+    opacity: 0; pointer-events: none; transform: scale(0.99);
+    transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  }
+  body.file-dragover .drop-veil { opacity: 1; transform: none; }
+  .drop-veil span {
+    font-size: 14px; font-weight: 600; color: var(--label);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+
+  /* Fallback when WebGL2 is unavailable */
+  .fallback { display: none; }
+  .css-fallback { background: var(--wallpaper); }
+  .css-fallback :is(#stage, .reopen-wrap, .inspector, .drop-veil, .toast) { display: none; }
+  .css-fallback .fallback {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; gap: 8px;
+    width: min(360px, calc(100% - 32px)); padding: 22px 24px; border-radius: 20px;
+  }
+  .css-fallback .fallback b { font-size: 15px; font-weight: 650; }
+  .css-fallback .fallback p { margin: 0; font-size: 13px; color: var(--label-2); }
+
+  @media (max-width: 680px) {
+    .inspector {
+      top: auto; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom));
+      width: auto; max-height: 54dvh; border-radius: 24px;
+    }
+    body.panel-hidden .inspector { transform: translateY(calc(100% + 24px)); }
+    .grabber {
+      display: block; width: 34px; height: 4px; border-radius: 2px;
+      background: var(--label-3); margin: 7px auto 0; flex: none;
+    }
+    .insp-head { padding-top: 8px; }
+  }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15M17 8.5h1.5M17 11.5h1.5"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="3.5"/><path d="M12 9.5v5M9.5 12h5"/></symbol>
+    <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 9v6M9 12h6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><rect x="3.5" y="8" width="12.5" height="12.5" rx="3"/><path d="M8 8V5.5A2.5 2.5 0 0 1 10.5 3H18a2.5 2.5 0 0 1 2.5 2.5V13a2.5 2.5 0 0 1-2.5 2.5H16"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 7v5h5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12.5" rx="2.5"/><path d="M5 15.5h-.5A1.5 1.5 0 0 1 3 14V5a1.5 1.5 0 0 1 1.5-1.5H14A1.5 1.5 0 0 1 15.5 5v.5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4M8.5 10.5H6.5v10h11v-10h-2"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="M3.5 17l5-5 4 4 3-3 5 5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16.3 9.5"/></symbol>
+  </defs>
+</svg>
+
+<canvas id="stage"></canvas>
+
+<div class="drop-veil" aria-hidden="true">
+  <span><svg class="i"><use href="#i-photo"/></svg>松开以作为舞台背景</span>
+</div>
+
+<div class="fallback glass strong" role="status">
+  <b>需要 WebGL2</b>
+  <p>当前浏览器未启用 WebGL2。开启后可拖动玻璃面板、查看屏幕空间折射并实时调节光学参数。</p>
+</div>
+
+<header class="topbar">
+  <nav class="tb-group glass" aria-label="演示切换">
+    <a class="tb-btn" href="?view=cover">唱片封面</a>
+    <a class="tb-btn active" href="?view=sandbox" aria-current="page">调参沙盒</a>
+  </nav>
+
+  <div class="tb-group glass reopen-wrap">
+    <button class="tb-btn" id="showInspector" aria-controls="panel" aria-expanded="true" aria-label="展开检查器" title="展开检查器 (I)">
+      <svg class="i"><use href="#i-sidebar"/></svg>
+    </button>
+  </div>
+</header>
+
+<aside class="inspector glass strong" id="panel" aria-label="检查器">
+  <span class="grabber" aria-hidden="true"></span>
+  <div class="insp-head">
+    <div class="seg" id="inspTab">
+      <span class="thumb"></span>
+      <button data-v="optics" aria-selected="true">光学</button>
+      <button data-v="stage">场景</button>
+    </div>
+    <button class="insp-collapse" id="collapse" aria-label="收起检查器" title="收起检查器 (I)">
+      <svg class="i"><use href="#i-sidebar"/></svg>
+    </button>
+  </div>
+
+  <div class="insp-body">
+    <section class="pane" id="pane-optics" aria-label="光学参数">
+      <div class="grp-label">预设</div>
+      <div class="swatch-grid" id="presets"></div>
+
+      <div class="grp-label"><span>参数</span><span class="grp-hint">双击名称重置</span></div>
+      <div class="param-list" id="sliders"></div>
+
+      <div class="grp-label">渲染</div>
+      <div class="toggle-list" id="toggles"></div>
+    </section>
+
+    <section class="pane" id="pane-stage" aria-label="场景设置" hidden>
+      <div class="grp-label">背景</div>
+      <div class="bg-grid" id="bgGrid"></div>
+      <p class="bg-note" id="pattern-note" hidden>从左到右依次为 1、2、4 设备像素：上排条纹，下排棋盘。</p>
+      <div class="photo-row">
+        <label class="file-btn">
+          <svg class="i"><use href="#i-photo"/></svg>
+          <span id="photoLabel">导入本地图片…</span>
+          <input id="photoInput" type="file" accept="image/*" />
+        </label>
+        <button class="photo-clear" id="photoClear" hidden>清除</button>
+      </div>
+
+      <div class="grp-label">面板</div>
+      <div class="action-grid" id="panelActions"></div>
+
+      <div class="grp-label">外观</div>
+      <div class="seg ap-seg" id="appearanceSeg">
+        <span class="thumb"></span>
+        <button data-v="light">浅色</button>
+        <button data-v="dark">深色</button>
+        <button data-v="auto">自动</button>
+      </div>
+
+      <p class="kbd-hint">按住 <kbd>Space</kbd> 隐藏玻璃对照原图 · <kbd>I</kbd> 切换检查器 · 可直接拖入图片到画布</p>
+    </section>
+  </div>
+
+  <div class="insp-foot">
+    <span class="foot-status" id="statusText" aria-live="off">按需 · 2 块</span>
+    <div class="foot-actions">
+      <button class="foot-btn" id="copy" title="复制参数 JSON"><svg class="i"><use href="#i-copy"/></svg>复制</button>
+      <button class="foot-btn" id="share" title="复制场景分享链接"><svg class="i"><use href="#i-share"/></svg>分享</button>
+    </div>
+  </div>
+</aside>
+
+<div class="toast glass strong" id="toast" role="status" aria-live="polite">
+  <svg class="i"><use href="#i-check"/></svg>
   <span class="toast-text"></span>
 </div>
 </template>
@@ -2423,35 +2625,48 @@ function initAppearance(groupEl, onChange) {
     onChange?.(dark, mode);
   }
 
+  function set(next) {
+    if (!['light', 'dark', 'auto'].includes(next) || next === mode) return;
+    mode = next;
+    try { localStorage.setItem(STORAGE_KEY, mode); } catch {}
+    apply();
+  }
+
   if (groupEl) {
     for (const btn of groupEl.querySelectorAll('[data-ap]')) {
-      btn.addEventListener('click', () => {
-        mode = btn.dataset.ap;
-        try { localStorage.setItem(STORAGE_KEY, mode); } catch {}
-        apply();
-      });
+      btn.addEventListener('click', () => set(btn.dataset.ap));
     }
   }
   mq?.addEventListener?.('change', () => { if (mode === 'auto') apply(); });
   apply();
-  return { get dark() { return document.documentElement.dataset.appearance === 'dark'; }, apply };
+  return {
+    get dark() { return document.documentElement.dataset.appearance === 'dark'; },
+    get mode() { return mode; },
+    set,
+    apply,
+  };
 }
 
-function makeSlider(el, { min = 0, max = 100, step = 1, value = min, label = '', onInput }) {
+function makeSlider(el, { min = 0, max = 100, step = 1, value = min, label = '', center, onInput }) {
   el.classList.add('slider');
   el.tabIndex = 0;
   el.setAttribute('role', 'slider');
   el.setAttribute('aria-valuemin', String(min));
   el.setAttribute('aria-valuemax', String(max));
   if (label) el.setAttribute('aria-label', label);
-  el.innerHTML = '<div class="track"></div><div class="fillbar"></div><div class="knob"></div>';
+  const bipolar = center !== undefined && center > min && center < max;
+  el.innerHTML = `<div class="track"></div>${bipolar ? '<div class="tick"></div>' : ''}<div class="fillbar"></div><div class="knob"></div>`;
   const fill = el.querySelector('.fillbar');
   const knob = el.querySelector('.knob');
+  const tick = el.querySelector('.tick');
   const decimals = (String(step).split('.')[1] || '').length;
   const roundStep = v => {
     const snapped = step ? Math.round((v - min) / step) * step + min : v;
     return Number(clamp(snapped, min, max).toFixed(decimals));
   };
+
+  const centerPct = bipolar ? ((center - min) / (max - min)) * 100 : 0;
+  if (tick) tick.style.left = centerPct + '%';
 
   let val = roundStep(value);
   let activeId = null;
@@ -2459,7 +2674,14 @@ function makeSlider(el, { min = 0, max = 100, step = 1, value = min, label = '',
   function render() {
     const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
     knob.style.left = pct + '%';
-    fill.style.width = `calc(${pct}% + 12px)`;
+    if (bipolar) {
+      const lo = Math.min(pct, centerPct), hi = Math.max(pct, centerPct);
+      fill.style.left = lo + '%';
+      fill.style.width = (hi - lo) + '%';
+    } else {
+      fill.style.left = '-10px';
+      fill.style.width = `calc(${pct}% + 10px)`;
+    }
     el.setAttribute('aria-valuenow', String(val));
   }
 
@@ -2585,242 +2807,934 @@ return { initAppearance, makeSlider, makeSeg, makeSwitch, showToast };
 })();
 
 function startSandbox() {
-// liquid-glass-webgl 沙盒：Apple HIG 2026 风格多背景、预设、面板管理、滑杆与场景分享。
+// liquid-glass-webgl 调参沙盒：macOS 检查器、画报/山海/流光多背景、材质样块、拖图与场景分享。
 const { createLiquidGlass } = glassEngine;
 const { initAppearance, makeSeg, makeSlider, makeSwitch, showToast } = controls;
 
-// ── 背景一：极光壁纸（静）——Apple 式深邃丝绸光影 + 高对比折射光带，
-// 避免中央过曝，使浅色/深色/清透玻璃的倒像、色散与磨砂清晰立体。
-const WALLPAPER_FRAG = `#version 300 es
+// ── 动态着色器一：流光（uTime 逐帧动画）—— 克制的丝绸光影折带 ──
+const SILK_FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform float uTime;
+out vec4 outColor;
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+  float t = uTime * 0.24;
+
+  // 低饱和深石青基底
+  vec3 col = mix(vec3(0.06, 0.09, 0.14), vec3(0.11, 0.16, 0.25), smoothstep(0.0, 1.0, uv.y));
+
+  // 三层柔和丝绸光带（自然呼吸、无刺眼荧光，带细腻折光脊线凸显折射）
+  float f1 = p.y - 0.16 * sin(p.x * 2.2 + t) - 0.065 * cos(p.x * 4.4 - t * 0.7);
+  float b1 = exp(-10.0 * f1 * f1);
+  float r1 = exp(-260.0 * (f1 - 0.025) * (f1 - 0.025));
+  col = mix(col, vec3(0.24, 0.46, 0.74), b1 * 0.68);
+  col = mix(col, vec3(0.90, 0.94, 0.99), r1 * 0.72);
+
+  float f2 = p.y + 0.13 + 0.15 * sin(p.x * 1.9 - t * 0.85 + 1.2) + 0.05 * sin(p.x * 5.2 + t);
+  float b2 = exp(-12.0 * f2 * f2);
+  float r2 = exp(-290.0 * (f2 + 0.022) * (f2 + 0.022));
+  col = mix(col, vec3(0.78, 0.56, 0.40), b2 * 0.56);
+  col = mix(col, vec3(0.98, 0.91, 0.82), r2 * 0.68);
+
+  float f3 = p.y - 0.21 + 0.11 * cos(p.x * 2.7 + t * 0.6);
+  float b3 = exp(-16.0 * f3 * f3);
+  float r3 = exp(-340.0 * f3 * f3);
+  col = mix(col, vec3(0.16, 0.46, 0.52), b3 * 0.52);
+  col = mix(col, vec3(0.74, 0.90, 0.92), r3 * 0.44);
+
+  // 细腻柔和暗角
+  col *= 0.86 + 0.14 * (1.0 - smoothstep(0.25, 1.35, length(p)));
+  outColor = vec4(col, 1.0);
+}`;
+
+// ── 着色器二：1/2/4 px 细纹与棋盘靶标（静）—— 暗室画框排布，内部严格逐设备像素 ──
+const FINE_FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+out vec4 outColor;
+
+float sdBox(vec2 p, vec2 b, float r) {
+  vec2 q = abs(p) - b + r;
+  return min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0))) - r;
+}
+
+void main() {
+  vec2 frag = gl_FragCoord.xy;
+  vec2 uv = frag / uRes;
+
+  vec3 bg = mix(vec3(0.085, 0.092, 0.108), vec3(0.118, 0.126, 0.146), uv.y);
+  float unit = min(uRes.x, uRes.y);
+  float padX = max(28.0, uRes.x * 0.055);
+  float padY = max(28.0, uRes.y * 0.095);
+  float gap = max(12.0, unit * 0.022);
+  float rightPad = uRes.x > uRes.y * 1.15 ? max(padX, uRes.x * 0.225) : padX;
+  float areaW = max(120.0, uRes.x - padX - rightPad);
+  float areaH = max(120.0, uRes.y - padY * 2.0);
+  float cellW = (areaW - gap * 2.0) / 3.0;
+  float cellH = (areaH - gap) / 2.0;
+  float rad = clamp(unit * 0.016, 6.0, 16.0);
+
+  vec3 col = bg;
+  for (int c = 0; c < 3; c++) {
+    for (int r = 0; r < 2; r++) {
+      vec2 center = vec2(
+        padX + cellW * 0.5 + float(c) * (cellW + gap),
+        padY + cellH * 0.5 + float(r) * (cellH + gap)
+      );
+      float d = sdBox(frag - center, vec2(cellW, cellH) * 0.5, rad);
+      if (d < 1.5) {
+        vec2 cell = floor(frag / exp2(float(c)));
+        float pat = mod(cell.x + (r == 0 ? cell.y : 0.0), 2.0);
+        vec3 tile = mix(vec3(0.105, 0.112, 0.126), vec3(0.905, 0.900, 0.888), pat);
+        float inside = 1.0 - smoothstep(-0.75, 0.75, d);
+        float rim = exp(-abs(d) * 1.5) * 0.20;
+        col = mix(col, tile, inside) + vec3(rim);
+      }
+    }
+  }
+  outColor = vec4(col, 1.0);
+}`;
+
+// ── 着色器三：中性影棚柔光灰幕（静）—— 严格消色中性灰 + 无色带抖动，检视玻色与轮廓 ──
+const FLAT_FRAG = `#version 300 es
 precision highp float;
 uniform vec2 uRes;
 out vec4 outColor;
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
-  vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+  vec2 center = vec2(uRes.x > uRes.y * 1.15 ? 0.41 : 0.5, 0.56);
+  vec2 aspect = vec2(uRes.x / min(uRes.x, uRes.y), uRes.y / min(uRes.x, uRes.y));
+  float dist = length((uv - center) * aspect);
 
-  // 深邃冷暖基底：海军蓝到靛青，搭配柔和的珊瑚与钴蓝光晕（用 mix 避免过曝）
-  vec3 col = mix(vec3(0.05, 0.07, 0.14), vec3(0.09, 0.14, 0.28), smoothstep(0.0, 1.0, uv.y));
-  col = mix(col, vec3(0.86, 0.30, 0.42), 0.62 * exp(-2.4 * dot(p - vec2(-0.52, 0.30), p - vec2(-0.52, 0.30))));
-  col = mix(col, vec3(0.14, 0.44, 0.96), 0.68 * exp(-2.1 * dot(p - vec2(0.46, 0.24), p - vec2(0.46, 0.24))));
-  col = mix(col, vec3(0.48, 0.18, 0.78), 0.56 * exp(-2.6 * dot(p - vec2(0.02, -0.34), p - vec2(0.02, -0.34))));
-  col = mix(col, vec3(0.06, 0.64, 0.68), 0.48 * exp(-3.0 * dot(p - vec2(-0.52, -0.36), p - vec2(-0.52, -0.36))));
+  float dome = exp(-dist * dist * 1.15);
+  float sweep = smoothstep(0.0, 1.0, uv.y);
+  float lum = mix(0.34, 0.44, sweep) + 0.14 * dome;
 
-  // 雕塑感丝绸折带：明暗边缘提供强折射参照，同时保持层次不过白
-  float w1 = p.y - 0.15 * sin(p.x * 2.8 + 0.5) - 0.06 * cos(p.x * 5.6 - 0.6);
-  float silk1 = 1.0 - smoothstep(0.0, 0.24, abs(w1 - 0.09));
-  float edge1 = 1.0 - smoothstep(0.004, 0.022, abs(w1 - 0.09));
-  col = mix(col, vec3(0.98, 0.58, 0.36), silk1 * 0.58);
-  col = mix(col, vec3(1.00, 0.90, 0.74), edge1 * 0.78);
-
-  float w2 = p.y + 0.16 * sin(p.x * 2.5 - 0.8) + 0.05 * sin(p.x * 6.8);
-  float silk2 = 1.0 - smoothstep(0.0, 0.22, abs(w2 + 0.11));
-  float edge2 = 1.0 - smoothstep(0.004, 0.020, abs(w2 + 0.11));
-  col = mix(col, vec3(0.18, 0.64, 1.00), silk2 * 0.56);
-  col = mix(col, vec3(0.76, 0.93, 1.00), edge2 * 0.74);
-
-  // 精细暗纹与光环：让倒像弯折与低档磨砂清晰可见
-  float w3 = p.y - 0.12 * cos(p.x * 3.6 - 0.3) + 0.04;
-  float ridge3 = 1.0 - smoothstep(0.002, 0.011, abs(w3));
-  col = mix(col, vec3(0.95, 0.74, 0.98), ridge3 * 0.45);
-
-  float r = length(p - vec2(-0.14, 0.01));
-  float ringLine = (1.0 - smoothstep(0.0025, 0.0075, abs(fract(r * 6.5) - 0.5) / 6.5))
-                 * (1.0 - smoothstep(0.14, 0.58, r)) * smoothstep(0.04, 0.10, r);
-  col = mix(col, vec3(0.96, 0.98, 1.00), ringLine * 0.42);
-
-  // 暖橙红与明黄高饱和几何圆点：突出色散与边缘拉色
-  vec2 cA = p - vec2(-0.34, -0.07);
-  vec2 cB = p - vec2(0.16, 0.16);
-  vec2 cC = p - vec2(-0.04, -0.22);
-  col = mix(col, vec3(0.98, 0.28, 0.30), (1.0 - smoothstep(0.078, 0.084, length(cA))) * 0.94);
-  col = mix(col, vec3(1.00, 0.80, 0.24), (1.0 - smoothstep(0.052, 0.058, length(cB))) * 0.94);
-  col = mix(col, vec3(0.18, 0.86, 0.56), (1.0 - smoothstep(0.044, 0.050, length(cC))) * 0.90);
-
-  // 电影感柔和暗角
-  col *= 0.80 + 0.20 * (1.0 - smoothstep(0.18, 1.30, length(p)));
-  outColor = vec4(col, 1.0);
+  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+  lum += (n - 0.5) / 255.0;
+  outColor = vec4(vec3(lum), 1.0);
 }`;
 
-// ── 背景二：测试卡（静）——3×3 平色/图案区 + 底部光谱条，确定性折射校验 ──
-const TESTCARD_FRAG = `#version 300 es
-precision highp float;
-uniform vec2 uRes;
-out vec4 outColor;
+// ── 高分 Canvas 2D 画报背景（瑞士/苹果编辑排印风，自适应明暗）──
+function roundedRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
 
-void main() {
-  vec2 frag = gl_FragCoord.xy;
-  vec2 p = frag / uRes;
+function paintEditorial(ctx, w, h, dark, thumb = false) {
+  ctx.save();
+  const unit = Math.min(w, h);
 
-  float specH = 0.04;
-  float bodyY = (p.y - specH) / (1.0 - specH);
-  int col3 = int(min(p.x * 3.0, 2.999));
-  int row3 = int(min(bodyY * 3.0, 2.999));
-  vec2 zf = vec2(fract(p.x * 3.0), fract(bodyY * 3.0));
-  vec2 zpx = zf * vec2(uRes.x / 3.0, uRes.y * (1.0 - specH) / 3.0);
-  vec3 col;
-
-  if (p.y < specH) {
-    col = 0.55 + 0.45 * cos(6.2831 * (p.x + vec3(0.0, 0.33, 0.67)));
-  } else if (row3 == 2) {
-    if (col3 == 0) {
-      col = vec3(1.0);
-    } else if (col3 == 1) {
-      col = vec3(0.03, 0.04, 0.07);
-      vec2 g = abs(fract(zpx / 48.0 - 0.5) - 0.5) * 48.0;
-      float thin = 1.0 - smoothstep(0.35, 1.1, min(g.x, g.y));
-      vec2 G = abs(fract(zpx / 240.0 - 0.5) - 0.5) * 240.0;
-      float thick = 1.0 - smoothstep(0.7, 2.4, min(G.x, G.y));
-      col = mix(col, vec3(0.90, 0.94, 1.0), thin * 0.5 + thick * 0.95);
-    } else {
-      col = vec3(0.07, 0.08, 0.12);
-      vec2 c1 = zpx - vec2(uRes.x / 6.0, uRes.y * 0.26);
-      float r1 = length(c1);
-      float rings = (1.0 - smoothstep(0.3, 1.2, abs(fract(r1 / 20.0) - 0.5) * 20.0))
-                  * step(r1, uRes.y * 0.17);
-      col = mix(col, vec3(1.0, 0.88, 0.35), rings * 0.9);
-      vec3 rc[3] = vec3[3](vec3(0.95, 0.20, 0.24), vec3(0.20, 0.90, 0.45), vec3(0.25, 0.50, 0.98));
-      for (int i = 0; i < 3; i++) {
-        vec2 cc = vec2(uRes.x / 6.0 + (float(i) - 1.0) * uRes.y * 0.13, uRes.y * 0.12);
-        float d = length(zpx - cc);
-        col = mix(col, rc[i], 1.0 - smoothstep(uRes.y * 0.052, uRes.y * 0.055, d));
-      }
-    }
-  } else if (row3 == 1) {
-    if (col3 == 0) {
-      col = vec3(0.0);
-    } else if (col3 == 1) {
-      col = vec3(0.45);
-    } else {
-      col = vec3(0.85, 0.13, 0.16);
-    }
+  // 纸面 / 暗室基底
+  const baseGrad = ctx.createLinearGradient(0, 0, w, h);
+  if (dark) {
+    baseGrad.addColorStop(0, '#171A21');
+    baseGrad.addColorStop(0.55, '#12141A');
+    baseGrad.addColorStop(1, '#0E1015');
   } else {
-    if (col3 == 0) {
-      col = mix(vec3(0.05), vec3(0.92), step(0.5, fract((zpx.x + zpx.y) / 46.0)));
-    } else if (col3 == 1) {
-      col = vec3(zf.x);
-    } else {
-      vec2 q = floor(zpx / 6.0);
-      col = mod(q.x + q.y, 2.0) < 0.5 ? vec3(0.08) : vec3(0.92);
+    baseGrad.addColorStop(0, '#F3F1EB');
+    baseGrad.addColorStop(0.55, '#ECE9E1');
+    baseGrad.addColorStop(1, '#E5E1D7');
+  }
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // 细微建筑网格线（仅全尺寸舞台绘制）
+  const margin = Math.round(unit * (thumb ? 0.08 : 0.055));
+  const ink = dark ? '#F2EFE9' : '#16171B';
+  const muted = dark ? 'rgba(242, 239, 233, 0.44)' : 'rgba(22, 23, 27, 0.42)';
+  const rule = dark ? 'rgba(255, 255, 255, 0.075)' : 'rgba(20, 22, 28, 0.075)';
+
+  if (!thumb) {
+    ctx.strokeStyle = rule;
+    ctx.lineWidth = Math.max(1, unit * 0.0012);
+    const cols = 12;
+    for (let i = 1; i < cols; i++) {
+      const gx = Math.round((w / cols) * i) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(gx, margin);
+      ctx.lineTo(gx, h - margin);
+      ctx.stroke();
+    }
+    ctx.strokeRect(margin + 0.5, margin + 0.5, w - margin * 2, h - margin * 2);
+
+    // 边角排印注记（避开左上导航胶囊与右侧检查器）
+    const metaSize = Math.max(11, Math.round(unit * 0.0155));
+    ctx.fillStyle = muted;
+    ctx.font = `500 ${metaSize}px ui-monospace, "SF Mono", Menlo, monospace`;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('FIG. 01 · OPTICAL SPECIMEN', margin + unit * 0.02, h - margin - unit * 0.022);
+    ctx.fillText('FOLD · FROST · DISPERSION', margin + unit * 0.36, h - margin - unit * 0.022);
+  }
+
+  // 主构图区（桌面稍偏左平衡右侧检查器；竖屏上移避开底部抽屉）
+  const wide = w > h * 1.05;
+  const contentW = wide ? w * (thumb ? 0.86 : 0.72) : w * 0.86;
+  const contentH = wide ? h * (thumb ? 0.78 : 0.74) : h * (thumb ? 0.78 : 0.40);
+  const originX = wide ? (thumb ? (w - contentW) * 0.5 : Math.max(margin + unit * 0.035, (w * 0.78 - contentW) * 0.5)) : (w - contentW) * 0.5;
+  const originY = wide ? (h - contentH) * 0.52 : (thumb ? (h - contentH) * 0.5 : h * 0.09);
+
+  // 左侧建筑风彩色版画（4:5 比例，带层次感弧形山丘与海面波光）
+  const plateW = Math.min(contentW * (wide ? 0.48 : 0.48), contentH * 0.86);
+  const plateH = Math.min(contentH * 0.94, plateW * 1.22);
+  const plateX = originX;
+  const plateY = originY + (contentH - plateH) * 0.5;
+  const plateR = Math.max(3, Math.round(unit * (thumb ? 0.04 : 0.018)));
+
+  ctx.save();
+  if (!thumb) {
+    ctx.shadowColor = dark ? 'rgba(0, 0, 0, 0.50)' : 'rgba(20, 24, 34, 0.14)';
+    ctx.shadowBlur = unit * 0.042;
+    ctx.shadowOffsetY = unit * 0.014;
+  }
+  roundedRectPath(ctx, plateX, plateY, plateW, plateH, plateR);
+  ctx.fillStyle = dark ? '#182C50' : '#1E437D';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  roundedRectPath(ctx, plateX, plateY, plateW, plateH, plateR);
+  ctx.clip();
+
+  // 版画天空层次（深钴蓝 → 天青 → 暖霞）
+  const sky = ctx.createLinearGradient(plateX, plateY, plateX, plateY + plateH * 0.74);
+  if (dark) {
+    sky.addColorStop(0, '#102446');
+    sky.addColorStop(0.50, '#214A88');
+    sky.addColorStop(0.84, '#6B88AD');
+    sky.addColorStop(1, '#BC977C');
+  } else {
+    sky.addColorStop(0, '#1A3D73');
+    sky.addColorStop(0.48, '#356DB5');
+    sky.addColorStop(0.80, '#9FBEDB');
+    sky.addColorStop(1, '#EDD6BC');
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(plateX, plateY, plateW, plateH);
+
+  // 朱砂暖日圆盘 + 柔和空气晕
+  const sunX = plateX + plateW * 0.65;
+  const sunY = plateY + plateH * 0.34;
+  const sunR = plateW * 0.205;
+  const sunGlow = ctx.createRadialGradient(sunX, sunY, sunR * 0.5, sunX, sunY, sunR * 2.5);
+  sunGlow.addColorStop(0, dark ? 'rgba(234, 126, 78, 0.44)' : 'rgba(248, 152, 98, 0.48)');
+  sunGlow.addColorStop(0.5, dark ? 'rgba(220, 110, 74, 0.12)' : 'rgba(246, 178, 130, 0.16)');
+  sunGlow.addColorStop(1, 'rgba(245, 138, 86, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.fillRect(plateX, plateY, plateW, plateH);
+
+  const sunGrad = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+  sunGrad.addColorStop(0, dark ? '#E86E42' : '#EC6B42');
+  sunGrad.addColorStop(1, dark ? '#CC462B' : '#D6482B');
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 柔和曲面山峦（双层渐变，有真实受光面与背光面）
+  const hillBack = ctx.createLinearGradient(plateX, plateY + plateH * 0.52, plateX, plateY + plateH * 0.78);
+  hillBack.addColorStop(0, dark ? '#2B4C50' : '#2E625D');
+  hillBack.addColorStop(1, dark ? '#182C33' : '#1E4140');
+  ctx.fillStyle = hillBack;
+  ctx.beginPath();
+  ctx.moveTo(plateX, plateY + plateH * 0.61);
+  ctx.bezierCurveTo(
+    plateX + plateW * 0.28, plateY + plateH * 0.49,
+    plateX + plateW * 0.62, plateY + plateH * 0.57,
+    plateX + plateW, plateY + plateH * 0.65
+  );
+  ctx.lineTo(plateX + plateW, plateY + plateH);
+  ctx.lineTo(plateX, plateY + plateH);
+  ctx.closePath();
+  ctx.fill();
+
+  const hillFront = ctx.createLinearGradient(plateX + plateW * 0.2, plateY + plateH * 0.58, plateX + plateW * 0.85, plateY + plateH * 0.78);
+  hillFront.addColorStop(0, dark ? '#917A66' : '#E9D6BE');
+  hillFront.addColorStop(1, dark ? '#594A3E' : '#C3A687');
+  ctx.fillStyle = hillFront;
+  ctx.beginPath();
+  ctx.moveTo(plateX, plateY + plateH * 0.73);
+  ctx.bezierCurveTo(
+    plateX + plateW * 0.34, plateY + plateH * 0.62,
+    plateX + plateW * 0.68, plateY + plateH * 0.58,
+    plateX + plateW, plateY + plateH * 0.71
+  );
+  ctx.lineTo(plateX + plateW, plateY + plateH);
+  ctx.lineTo(plateX, plateY + plateH);
+  ctx.closePath();
+  ctx.fill();
+
+  // 下部深海与细腻渐密光纹（提供极佳的折射弯折标尺）
+  const waveTop = plateY + plateH * 0.75;
+  const seaGrad = ctx.createLinearGradient(plateX, waveTop, plateX, plateY + plateH);
+  seaGrad.addColorStop(0, dark ? '#182D44' : '#234563');
+  seaGrad.addColorStop(1, dark ? '#0D1724' : '#13273A');
+  ctx.fillStyle = seaGrad;
+  ctx.fillRect(plateX, waveTop, plateW, plateY + plateH - waveTop);
+
+  // 落日在海面的暖光倒影
+  const refl = ctx.createRadialGradient(sunX, waveTop, 0, sunX, waveTop + plateH * 0.14, plateW * 0.42);
+  refl.addColorStop(0, dark ? 'rgba(234, 152, 108, 0.30)' : 'rgba(255, 224, 186, 0.38)');
+  refl.addColorStop(1, 'rgba(255, 224, 186, 0)');
+  ctx.fillStyle = refl;
+  ctx.fillRect(plateX, waveTop, plateW, plateY + plateH - waveTop);
+
+  const lines = thumb ? 7 : 18;
+  for (let i = 1; i <= lines; i++) {
+    const p = i / (lines + 1);
+    const ly = waveTop + Math.pow(p, 1.15) * (plateY + plateH - waveTop);
+    ctx.strokeStyle = dark
+      ? `rgba(235, 210, 178, ${0.46 - p * 0.16})`
+      : `rgba(248, 236, 218, ${0.62 - p * 0.18})`;
+    ctx.lineWidth = Math.max(1, plateH * (0.0028 + p * 0.0024));
+    ctx.beginPath();
+    ctx.moveTo(plateX, ly);
+    ctx.lineTo(plateX + plateW, ly);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 右侧瑞士排印与光学样标区
+  const colX = plateX + plateW + contentW * 0.065;
+  const colW = Math.max(40, originX + contentW - colX);
+  const titleSize = Math.round(Math.min(colW * 0.30, unit * (thumb ? 0.22 : 0.135)));
+
+  if (!thumb) {
+    ctx.fillStyle = muted;
+    ctx.font = `600 ${Math.max(11, Math.round(unit * 0.0155))}px ui-monospace, "SF Mono", Menlo, monospace`;
+    ctx.fillText('01 / REFRACTION', colX, plateY + titleSize * 0.28);
+  }
+
+  // 大号衬线标题（玻璃跨过字母边缘时折返与色散清晰立体）
+  ctx.fillStyle = ink;
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `italic 500 ${titleSize}px "New York", "Iowan Old Style", Georgia, serif`;
+  ctx.fillText('Liquid', colX - titleSize * 0.03, plateY + titleSize * 1.24);
+  ctx.font = `600 ${titleSize}px "New York", "Iowan Old Style", Georgia, serif`;
+  ctx.fillText('Optics', colX - titleSize * 0.03, plateY + titleSize * 2.18);
+
+  const ruleY = plateY + titleSize * 2.52;
+  ctx.strokeStyle = dark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(22, 23, 27, 0.16)';
+  ctx.lineWidth = Math.max(1, unit * 0.0016);
+  ctx.beginPath();
+  ctx.moveTo(colX, ruleY);
+  ctx.lineTo(colX + colW * 0.92, ruleY);
+  ctx.stroke();
+
+  if (!thumb) {
+    const bodySize = Math.max(13, Math.round(unit * 0.022));
+    ctx.fillStyle = dark ? 'rgba(242, 239, 233, 0.78)' : 'rgba(22, 23, 27, 0.74)';
+    ctx.font = `500 ${bodySize}px -apple-system, "SF Pro Text", "PingFang SC", sans-serif`;
+    const rows = [
+      ['01', '圆角距离场对折映射'],
+      ['02', '全分辨率分离高斯磨砂'],
+      ['03', '浅深双模透过率标定'],
+    ];
+    let ry = ruleY + bodySize * 1.75;
+    for (const [idx, text] of rows) {
+      ctx.fillStyle = muted;
+      ctx.font = `500 ${Math.round(bodySize * 0.86)}px ui-monospace, "SF Mono", Menlo, monospace`;
+      ctx.fillText(idx, colX, ry);
+      ctx.fillStyle = dark ? 'rgba(242, 239, 233, 0.82)' : 'rgba(22, 23, 27, 0.78)';
+      ctx.font = `500 ${bodySize}px -apple-system, "SF Pro Text", "PingFang SC", sans-serif`;
+      ctx.fillText(text, colX + bodySize * 2.1, ry);
+      ry += bodySize * 1.62;
     }
   }
 
-  outColor = vec4(col, 1.0);
-}`;
+  // 克制的博物馆色卡条 + 细线标尺
+  const swatches = ['#1D447F', '#DF5836', '#D49A3A', '#2A6754', dark ? '#D8D3C8' : '#1D2027'];
+  const swTop = Math.min(plateY + plateH - unit * 0.13, ruleY + (thumb ? unit * 0.10 : unit * 0.175));
+  const swH = Math.max(6, Math.round(unit * (thumb ? 0.075 : 0.044)));
+  const swGap = Math.max(2, Math.round(unit * 0.01));
+  const swW = (colW * 0.92 - swGap * (swatches.length - 1)) / swatches.length;
+  swatches.forEach((hex, i) => {
+    roundedRectPath(ctx, colX + i * (swW + swGap), swTop, swW, swH, Math.max(2, swH * 0.16));
+    ctx.fillStyle = hex;
+    ctx.fill();
+  });
 
-// ── 背景三：漂移光斑（动）——声明 uTime 逐帧动画 ──
-const BLOBS_FRAG = `#version 300 es
-precision highp float;
-uniform vec2 uRes;
-uniform float uTime;
-out vec4 outColor;
-void main() {
-  vec2 q = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
-  vec3 col = mix(vec3(0.07, 0.08, 0.12), vec3(0.11, 0.13, 0.19), q.y + 0.5);
-  vec2 c1 = vec2(0.55 * sin(uTime * 0.31), 0.30 * cos(uTime * 0.23));
-  vec2 c2 = vec2(-0.62 + 0.25 * cos(uTime * 0.19), 0.25 * sin(uTime * 0.27) - 0.10);
-  vec2 c3 = vec2(0.55 + 0.20 * sin(uTime * 0.41), -0.28 + 0.18 * cos(uTime * 0.33));
-  col += vec3(0.95, 0.32, 0.28) * 0.60 * exp(-3.2 * dot(q - c1, q - c1));
-  col += vec3(0.25, 0.52, 0.95) * 0.60 * exp(-3.2 * dot(q - c2, q - c2));
-  col += vec3(0.22, 0.85, 0.52) * 0.55 * exp(-3.6 * dot(q - c3, q - c3));
-  outColor = vec4(col, 1.0);
-}`;
+  if (!thumb) {
+    // 精密等距光学细线组（拖动玻璃经过时展示线性磨砂衰减）
+    const barTop = swTop + swH + unit * 0.032;
+    const barH = Math.max(18, Math.round(unit * 0.042));
+    ctx.fillStyle = dark ? 'rgba(242, 239, 233, 0.78)' : 'rgba(22, 23, 27, 0.80)';
+    let bx = colX;
+    const maxBx = colX + colW * 0.92;
+    let step = 0;
+    while (bx < maxBx) {
+      const bw = step % 4 === 0 ? Math.max(2, unit * 0.004) : Math.max(1, unit * 0.0018);
+      ctx.fillRect(Math.round(bx), barTop, bw, barH);
+      bx += bw + Math.max(3, unit * 0.0065);
+      step++;
+    }
+  }
 
-// ── 背景四：中性灰微渐变（静）──
-const FLAT_FRAG = `#version 300 es
-precision highp float;
-uniform vec2 uRes;
-out vec4 outColor;
-void main() {
-  float t = gl_FragCoord.y / uRes.y;
-  outColor = vec4(vec3(0.42, 0.43, 0.45) + 0.06 * t, 1.0);
-}`;
+  ctx.restore();
+}
 
-// ── 背景五：1/2/4 px 细纹与棋盘测试（静）──
-const FINE_FRAG = `#version 300 es
-precision highp float;
-uniform vec2 uRes;
-out vec4 outColor;
-void main() {
-  float col = min(floor(gl_FragCoord.x * 3.0 / uRes.x), 2.0);
-  vec2 cell = floor(gl_FragCoord.xy / exp2(col));
-  float pattern = mod(cell.x + (gl_FragCoord.y < 0.5 * uRes.y ? cell.y : 0.0), 2.0);
-  outColor = vec4(vec3(mix(0.08, 0.92, pattern)), 1.0);
-}`;
+// ── 高分 Canvas 2D 山海背景（macOS 风格自然光影山海，自适应明暗）──
+function paintCoastal(ctx, w, h, dark, thumb = false) {
+  ctx.save();
+  // 大气渐变天空
+  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.66);
+  if (dark) {
+    sky.addColorStop(0, '#0B1526');
+    sky.addColorStop(0.45, '#1D2F4C');
+    sky.addColorStop(0.78, '#534D66');
+    sky.addColorStop(1, '#BC7C5D');
+  } else {
+    sky.addColorStop(0, '#4474AA');
+    sky.addColorStop(0.44, '#8CB6D8');
+    sky.addColorStop(0.78, '#DCE2E4');
+    sky.addColorStop(1, '#F3DEC3');
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  // 地平线柔光日晕
+  const sunX = w * 0.36, sunY = h * 0.56;
+  const halo = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, Math.max(w, h) * 0.45);
+  halo.addColorStop(0, dark ? 'rgba(238, 166, 118, 0.42)' : 'rgba(255, 245, 224, 0.78)');
+  halo.addColorStop(0.45, dark ? 'rgba(204, 120, 92, 0.14)' : 'rgba(248, 214, 174, 0.25)');
+  halo.addColorStop(1, 'rgba(255, 220, 180, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, w, h);
+
+  // 三层空气透视山峦剪影
+  function ridge(baseY, amp, freq1, phase1, freq2, phase2, color) {
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    const steps = thumb ? 48 : 180;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const x = t * w;
+      const y = baseY * h
+        - amp * h * (0.55 * Math.sin(t * freq1 + phase1) + 0.30 * Math.sin(t * freq2 + phase2) + 0.15 * Math.cos(t * freq2 * 2.1 - phase1));
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  ridge(0.55, 0.10, 4.2, 0.6, 9.4, 2.1, dark ? '#2B3852' : '#85A3BE');
+  ridge(0.60, 0.085, 5.1, 2.4, 11.2, 0.5, dark ? '#1D293E' : '#577794');
+  ridge(0.64, 0.065, 3.6, 4.1, 8.8, 1.8, dark ? '#141D2E' : '#314F67');
+
+  // 海平面与自然柔和波光倒影
+  const seaY = Math.round(h * 0.64);
+  const sea = ctx.createLinearGradient(0, seaY, 0, h);
+  if (dark) {
+    sea.addColorStop(0, '#3C394A');
+    sea.addColorStop(0.28, '#1B2A3E');
+    sea.addColorStop(1, '#0C1522');
+  } else {
+    sea.addColorStop(0, '#8BA6B8');
+    sea.addColorStop(0.26, '#39627C');
+    sea.addColorStop(1, '#1A364B');
+  }
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, seaY, w, h - seaY);
+
+  // 水面柔光通道（日光/暮光倒影）
+  const waterGlow = ctx.createRadialGradient(sunX, seaY, 0, sunX, seaY + (h - seaY) * 0.35, w * 0.34);
+  waterGlow.addColorStop(0, dark ? 'rgba(228, 152, 112, 0.28)' : 'rgba(255, 240, 214, 0.42)');
+  waterGlow.addColorStop(1, 'rgba(255, 230, 196, 0)');
+  ctx.fillStyle = waterGlow;
+  ctx.fillRect(0, seaY, w, h - seaY);
+
+  // 分段式柔和海浪反光（避免机械满屏直线感）
+  const waveCount = thumb ? 10 : 38;
+  for (let i = 0; i < waveCount; i++) {
+    const p = i / waveCount;
+    const y = seaY + Math.pow(p, 1.38) * (h - seaY);
+    const segCount = thumb ? 3 : 7;
+    for (let k = 0; k < segCount; k++) {
+      const hash = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+      const frac = hash - Math.floor(hash);
+      const cx = (k + 0.15 + frac * 0.7) / segCount * w;
+      const len = w * (0.06 + 0.11 * p) * (0.65 + frac * 0.7);
+      const distSun = Math.abs(cx - sunX) / (w * 0.42);
+      const nearSun = Math.max(0, 1 - distSun);
+      const alpha = (0.08 + nearSun * 0.24) * (1 - p * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(cx - len * 0.5, y);
+      ctx.quadraticCurveTo(cx, y + (1 + p * 3.2) * (frac > 0.5 ? 1 : -1), cx + len * 0.5, y);
+      ctx.strokeStyle = nearSun > 0.25
+        ? (dark ? `rgba(238, 186, 148, ${alpha})` : `rgba(255, 246, 228, ${alpha * 1.25})`)
+        : (dark ? `rgba(10, 18, 30, ${0.22 + 0.18 * p})` : `rgba(22, 48, 68, ${0.16 + 0.18 * p})`);
+      ctx.lineWidth = Math.max(0.8, (thumb ? 0.9 : 1.1) + p * (thumb ? 0.9 : 2.2));
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// ── 高分 Canvas 2D 光学测试卡（蔡司/布劳恩精密实验室标定卡，自适应明暗）──
+function paintTestCard(ctx, w, h, dark, thumb = false) {
+  ctx.save();
+  const unit = Math.min(w, h);
+  const bg = dark ? '#121419' : '#ECEAE4';
+  const cardBg = dark ? '#181B22' : '#F6F4EF';
+  const wellDark = '#13161D';
+  const ink = dark ? '#ECE9E2' : '#181A1F';
+  const muted = dark ? 'rgba(236, 233, 226, 0.46)' : 'rgba(24, 26, 31, 0.44)';
+  const hairline = dark ? 'rgba(255, 255, 255, 0.11)' : 'rgba(20, 22, 28, 0.12)';
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const wide = w > h * 1.05;
+  const padX = Math.round(w * (thumb ? 0.06 : 0.05));
+  const padY = Math.round(h * (thumb ? 0.08 : (wide ? 0.085 : 0.08)));
+  const rightPad = wide && !thumb ? Math.max(padX, Math.round(w * 0.225)) : padX;
+  const areaX = padX;
+  const areaY = padY;
+  const areaW = Math.max(80, w - padX - rightPad);
+  const areaH = wide || thumb ? Math.max(60, h - padY * 2) : Math.max(80, h * 0.41);
+  const gap = Math.max(thumb ? 3 : 10, Math.round(unit * (thumb ? 0.025 : 0.018)));
+  const rad = Math.max(thumb ? 2 : 8, Math.round(unit * (thumb ? 0.03 : 0.014)));
+
+  function card(x, y, cw, ch, fill = cardBg) {
+    roundedRectPath(ctx, x, y, cw, ch, rad);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = hairline;
+    ctx.lineWidth = Math.max(1, unit * 0.0012);
+    ctx.stroke();
+  }
+
+  function label(text, x, y, lightText = false) {
+    if (thumb) return;
+    const sz = Math.max(10, Math.round(unit * 0.013));
+    ctx.fillStyle = lightText ? 'rgba(240, 242, 248, 0.52)' : muted;
+    ctx.font = `500 ${sz}px ui-monospace, "SF Mono", Menlo, monospace`;
+    ctx.textBaseline = 'top';
+    ctx.fillText(text, x, y);
+  }
+
+  const row1H = areaH * 0.62;
+  const row2Y = areaY + row1H + gap;
+  const row2H = areaH - row1H - gap;
+
+  // 上排左（56%）：精密坐标折射网格（暗底亮线，检视直边弯折与对折线）
+  const gridW = areaW * 0.56 - gap * 0.5;
+  card(areaX, areaY, gridW, row1H, wellDark);
+  ctx.save();
+  roundedRectPath(ctx, areaX, areaY, gridW, row1H, rad);
+  ctx.clip();
+  const step = Math.max(thumb ? 6 : 24, Math.round(unit * (thumb ? 0.12 : 0.044)));
+  const cxG = areaX + gridW * 0.5, cyG = areaY + row1H * 0.5;
+  ctx.strokeStyle = 'rgba(220, 230, 245, 0.15)';
+  ctx.lineWidth = Math.max(1, unit * 0.0011);
+  for (let dx = 0; dx < gridW; dx += step) {
+    for (const s of (dx === 0 ? [0] : [-1, 1])) {
+      const gx = Math.round(cxG + s * dx) + 0.5;
+      ctx.beginPath(); ctx.moveTo(gx, areaY); ctx.lineTo(gx, areaY + row1H); ctx.stroke();
+    }
+  }
+  for (let dy = 0; dy < row1H; dy += step) {
+    for (const s of (dy === 0 ? [0] : [-1, 1])) {
+      const gy = Math.round(cyG + s * dy) + 0.5;
+      ctx.beginPath(); ctx.moveTo(areaX, gy); ctx.lineTo(areaX + gridW, gy); ctx.stroke();
+    }
+  }
+  // 主十字准线与中心同心参考圆
+  ctx.strokeStyle = 'rgba(235, 242, 255, 0.42)';
+  ctx.lineWidth = Math.max(1, unit * 0.0016);
+  ctx.beginPath();
+  ctx.moveTo(cxG, areaY); ctx.lineTo(cxG, areaY + row1H);
+  ctx.moveTo(areaX, cyG); ctx.lineTo(areaX + gridW, cyG);
+  ctx.stroke();
+
+  const maxR = Math.min(gridW, row1H) * 0.38;
+  ctx.strokeStyle = 'rgba(236, 198, 120, 0.72)';
+  ctx.lineWidth = Math.max(1, unit * 0.0018);
+  for (const k of [0.35, 0.68, 1.0]) {
+    ctx.beginPath();
+    ctx.arc(cxG, cyG, maxR * k, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  label('GRID · REFRACTION', areaX + unit * 0.016, areaY + unit * 0.014, true);
+  ctx.restore();
+
+  // 上排右（44%）：拆分为上下两块——上：45° 对折标定斜纹；下：精细 6px 棋盘
+  const rightX = areaX + gridW + gap;
+  const rightW = areaW - gridW - gap;
+  const subH = (row1H - gap) * 0.5;
+
+  card(rightX, areaY, rightW, subH, wellDark);
+  ctx.save();
+  roundedRectPath(ctx, rightX, areaY, rightW, subH, rad);
+  ctx.clip();
+  const stripeW = Math.max(thumb ? 4 : 14, Math.round(unit * (thumb ? 0.07 : 0.024)));
+  ctx.fillStyle = '#EAE6DE';
+  for (let s = -subH; s < rightW + subH; s += stripeW * 2) {
+    ctx.beginPath();
+    ctx.moveTo(rightX + s, areaY + subH);
+    ctx.lineTo(rightX + s + stripeW, areaY + subH);
+    ctx.lineTo(rightX + s + stripeW + subH, areaY);
+    ctx.lineTo(rightX + s + subH, areaY);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const chkY = areaY + subH + gap;
+  card(rightX, chkY, rightW, subH, wellDark);
+  ctx.save();
+  roundedRectPath(ctx, rightX, chkY, rightW, subH, rad);
+  ctx.clip();
+  const q = Math.max(thumb ? 3 : 8, Math.round(unit * (thumb ? 0.05 : 0.014)));
+  ctx.fillStyle = '#EAE6DE';
+  for (let y = 0; y < subH; y += q) {
+    for (let x = 0; x < rightW; x += q) {
+      if (((Math.floor(x / q) + Math.floor(y / q)) & 1) === 0) {
+        ctx.fillRect(rightX + x, chkY + y, q, q);
+      }
+    }
+  }
+  ctx.restore();
+
+  // 下排（左：ColorChecker 标定色块，含白/灰/黑/红/绿/蓝/琥珀；右：连续灰阶与色散标尺）
+  const swCardW = areaW * 0.56 - gap * 0.5;
+  card(areaX, row2Y, swCardW, row2H);
+  const swPad = Math.max(thumb ? 3 : 12, Math.round(unit * 0.016));
+  const swTop = row2Y + (thumb ? swPad : swPad * 1.9);
+  const swH = Math.max(4, row2H - (swTop - row2Y) - swPad);
+  const swatches = [
+    ['#FFFFFF', 'WHT'], ['#737373', '45%'], ['#000000', 'BLK'],
+    ['#D92229', 'RED'], ['#31E573', 'GRN'], ['#2663D8', 'BLU'], ['#E5AC32', 'AMB'],
+  ];
+  const swGap = Math.max(thumb ? 2 : 6, Math.round(unit * 0.009));
+  const swW = (swCardW - swPad * 2 - swGap * (swatches.length - 1)) / swatches.length;
+  label('TRANSMITTANCE · COLORCHECKER', areaX + swPad, row2Y + swPad * 0.65);
+  swatches.forEach(([hex, tag], i) => {
+    const sx = areaX + swPad + i * (swW + swGap);
+    roundedRectPath(ctx, sx, swTop, swW, swH, Math.max(2, rad * 0.45));
+    ctx.fillStyle = hex;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(128, 128, 128, 0.24)';
+    ctx.lineWidth = Math.max(0.75, unit * 0.001);
+    ctx.stroke();
+    if (!thumb && swW > 28) {
+      const sz = Math.max(9, Math.round(unit * 0.0115));
+      ctx.fillStyle = i === 0 || i === 4 || i === 6 ? 'rgba(20,22,28,0.65)' : 'rgba(255,255,255,0.68)';
+      ctx.font = `600 ${sz}px ui-monospace, "SF Mono", Menlo, monospace`;
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(tag, sx + 6, swTop + swH - 5);
+    }
+  });
+
+  // 下排右：连续灰阶 + 平滑光学光谱带
+  const rampX = areaX + swCardW + gap;
+  const rampW = areaW - swCardW - gap;
+  card(rampX, row2Y, rampW, row2H);
+  label('LUMA RAMP · SPECTRUM', rampX + swPad, row2Y + swPad * 0.65);
+  const innerW = rampW - swPad * 2;
+  const lumaH = Math.max(4, swH * 0.62);
+  const specH = Math.max(3, swH - lumaH - Math.max(thumb ? 2 : 6, swGap * 0.8));
+
+  ctx.save();
+  roundedRectPath(ctx, rampX + swPad, swTop, innerW, lumaH, Math.max(2, rad * 0.4));
+  const luma = ctx.createLinearGradient(rampX + swPad, 0, rampX + swPad + innerW, 0);
+  luma.addColorStop(0, '#090A0D');
+  luma.addColorStop(0.5, '#7A7C80');
+  luma.addColorStop(1, '#F8F7F4');
+  ctx.fillStyle = luma;
+  ctx.fill();
+  ctx.restore();
+
+  const specY = swTop + lumaH + Math.max(thumb ? 2 : 6, swGap * 0.8);
+  ctx.save();
+  roundedRectPath(ctx, rampX + swPad, specY, innerW, specH, Math.max(2, rad * 0.35));
+  const spec = ctx.createLinearGradient(rampX + swPad, 0, rampX + swPad + innerW, 0);
+  spec.addColorStop(0.00, '#D93B3B');
+  spec.addColorStop(0.22, '#E5A836');
+  spec.addColorStop(0.46, '#2EB86A');
+  spec.addColorStop(0.72, '#2B8AE0');
+  spec.addColorStop(1.00, '#7B5AE0');
+  ctx.fillStyle = spec;
+  ctx.fill();
+  ctx.restore();
+
+  // 轻微标尺角标
+  if (!thumb) {
+    ctx.strokeStyle = ink;
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = 1;
+    const mk = 8;
+    for (const [mx, my] of [[areaX - 10, areaY - 10], [areaX + areaW + 10, areaY + areaH + 10]]) {
+      ctx.beginPath();
+      ctx.moveTo(mx - mk, my); ctx.lineTo(mx + mk, my);
+      ctx.moveTo(mx, my - mk); ctx.lineTo(mx, my + mk);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+// ── 缩略图微缩绘制（让场景背景画廊零外部图片、离线即现真实预览）──
+function paintThumb(canvas, kind, dark) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  if (kind === '画报') { paintEditorial(ctx, w, h, dark, true); return; }
+  if (kind === '山海') { paintCoastal(ctx, w, h, dark, true); return; }
+  if (kind === '测试卡') { paintTestCard(ctx, w, h, dark, true); return; }
+  if (kind === '流光') {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#101828');
+    g.addColorStop(0.5, '#1D3354');
+    g.addColorStop(1, '#121A26');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(130, 178, 232, 0.65)';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(-10, h * 0.38);
+    ctx.bezierCurveTo(w * 0.35, h * 0.15, w * 0.65, h * 0.62, w + 10, h * 0.35);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(232, 188, 152, 0.55)';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(-10, h * 0.72);
+    ctx.bezierCurveTo(w * 0.4, h * 0.92, w * 0.65, h * 0.44, w + 10, h * 0.68);
+    ctx.stroke();
+    return;
+  }
+  if (kind === '细纹') {
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#1C1F26');
+    bg.addColorStop(1, '#14161B');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+    const pad = 9, gap = 5;
+    const cw = (w - pad * 2 - gap * 2) / 3, ch = (h - pad * 2 - gap) / 2;
+    const steps = [2, 4, 7];
+    for (let c = 0; c < 3; c++) {
+      for (let r = 0; r < 2; r++) {
+        const x0 = pad + c * (cw + gap), y0 = pad + r * (ch + gap);
+        ctx.save();
+        roundedRectPath(ctx, x0, y0, cw, ch, 3);
+        ctx.clip();
+        ctx.fillStyle = '#E6E4DF';
+        ctx.fillRect(x0, y0, cw, ch);
+        ctx.fillStyle = '#1B1D21';
+        const s = steps[c];
+        if (r === 0) {
+          for (let x = 0; x < cw; x += s * 2) ctx.fillRect(x0 + x, y0, s, ch);
+        } else {
+          for (let y = 0; y < ch; y += s) {
+            for (let x = 0; x < cw; x += s) {
+              if (((Math.floor(x / s) + Math.floor(y / s)) & 1) === 0) ctx.fillRect(x0 + x, y0 + y, s, s);
+            }
+          }
+        }
+        ctx.restore();
+      }
+    }
+    return;
+  }
+  // 纯灰（影棚穹顶柔光缩略）
+  const g = ctx.createRadialGradient(w * 0.5, h * 0.4, 2, w * 0.5, h * 0.45, w * 0.72);
+  g.addColorStop(0, '#969696');
+  g.addColorStop(0.55, '#6F6F6F');
+  g.addColorStop(1, '#4F4F4F');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
 
 const BGS = [
-  ['极光壁纸', '壁纸', WALLPAPER_FRAG],
-  ['测试卡', '测试', TESTCARD_FRAG],
-  ['光斑动画', '光斑', BLOBS_FRAG],
-  ['纯灰', '纯灰', FLAT_FRAG],
-  ['细纹测试', '细纹', FINE_FRAG],
+  { id: '画报', type: 'canvas', paint: paintEditorial },
+  { id: '山海', type: 'canvas', paint: paintCoastal },
+  { id: '流光', type: 'shader', frag: SILK_FRAG },
+  { id: '测试卡', type: 'canvas', paint: paintTestCard },
+  { id: '细纹', type: 'shader', frag: FINE_FRAG },
+  { id: '纯灰', type: 'shader', frag: FLAT_FRAG },
 ];
+
+const BG_ALIASES = {
+  '极光壁纸': '画报',
+  '光斑动画': '流光',
+  '细纹测试': '细纹',
+};
 
 const canvas = document.getElementById('stage');
 const toastEl = document.getElementById('toast');
 const patternNote = document.getElementById('pattern-note');
 const inspectorEl = document.getElementById('panel');
-const toggleBtn = document.getElementById('toggleInspector');
+const showBtn = document.getElementById('showInspector');
 const collapseBtn = document.getElementById('collapse');
+const photoInput = document.getElementById('photoInput');
+const photoLabel = document.getElementById('photoLabel');
+const photoClear = document.getElementById('photoClear');
+const statusText = document.getElementById('statusText');
 
-initAppearance(document.getElementById('appearanceGroup'));
+const offscreen = document.createElement('canvas');
+const offCtx = offscreen.getContext('2d', { alpha: false });
 
-let lab;
-let activeBg = BGS[0][0];
+let lab = null;
+let activeBg = BGS[0].id;
+let customPhoto = null;
+let customPhotoName = '';
+let photoUploadId = 0;
+let currentShaderFrag = null;
+const bgCards = new Map();
 
-function setBg(name) {
-  const entry = BGS.find(([full]) => full === name) || BGS[0];
-  activeBg = entry[0];
+function sceneSize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  return [Math.max(1, Math.round(canvas.clientWidth * dpr)), Math.max(1, Math.round(canvas.clientHeight * dpr))];
+}
+
+function isDark() {
+  return document.documentElement.dataset.appearance === 'dark';
+}
+
+function paintCanvasBackground() {
+  const [w, h] = sceneSize();
+  if (offscreen.width !== w) offscreen.width = w;
+  if (offscreen.height !== h) offscreen.height = h;
+  if (customPhoto) {
+    const iw = customPhoto.naturalWidth, ih = customPhoto.naturalHeight;
+    const scale = Math.max(w / iw, h / ih);
+    const dw = iw * scale, dh = ih * scale;
+    offCtx.fillStyle = isDark() ? '#111318' : '#ECE9E2';
+    offCtx.fillRect(0, 0, w, h);
+    offCtx.drawImage(customPhoto, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  } else {
+    const entry = BGS.find(b => b.id === activeBg);
+    if (!entry || entry.type !== 'canvas') return;
+    entry.paint(offCtx, w, h, isDark(), false);
+  }
+  lab?.setBackground(offscreen);
+}
+
+function ensureLab(frag) {
+  if (lab && currentShaderFrag === frag) return;
   const savedParams = lab ? { ...lab.params } : null;
   const savedRects = lab ? lab.rects.map(r => ({ ...r })) : null;
   const savedNested = lab ? lab.nested : true;
   if (lab) lab.dispose();
-  lab = createLiquidGlass(canvas, { background: entry[2], nested: savedNested });
+  currentShaderFrag = frag;
+  lab = createLiquidGlass(canvas, frag ? { background: frag, nested: savedNested } : { nested: savedNested });
   if (savedParams) {
     Object.assign(lab.params, savedParams);
     lab.rects.length = 0;
     lab.rects.push(...savedRects);
   }
-  patternNote.hidden = activeBg !== '细纹测试';
   if (!document.hidden) lab.start({ onDemand: true });
 }
-setBg(BGS[0][0]);
 
-function sceneSize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  return [Math.round(canvas.clientWidth * dpr), Math.round(canvas.clientHeight * dpr)];
+function syncBgCards() {
+  for (const [id, { btn }] of bgCards) {
+    btn.setAttribute('aria-pressed', String(!customPhoto && id === activeBg));
+  }
 }
 
-// 计算避开右侧浮动检查器的可视化舞台中心，保证首屏两块玻璃居中美观。
+function refreshThumbs() {
+  const dark = isDark();
+  for (const [id, { thumb }] of bgCards) {
+    if (id === '画报' || id === '山海' || id === '测试卡') paintThumb(thumb, id, dark);
+  }
+}
+
+function setBg(name) {
+  const resolved = BG_ALIASES[name] || name;
+  const entry = BGS.find(b => b.id === resolved) || BGS[0];
+  activeBg = entry.id;
+  customPhoto = null;
+  customPhotoName = '';
+  photoInput.value = '';
+  photoLabel.textContent = '导入本地图片…';
+  photoClear.hidden = true;
+
+  if (entry.type === 'shader') {
+    ensureLab(entry.frag);
+    lab.setBackground(null);
+  } else {
+    ensureLab(null);
+    paintCanvasBackground();
+  }
+  patternNote.hidden = activeBg !== '细纹';
+  syncBgCards();
+  lab.invalidate();
+}
+
+const appearance = initAppearance(null, () => {
+  refreshThumbs();
+  if (lab && !customPhoto && BGS.find(b => b.id === activeBg)?.type === 'canvas') {
+    paintCanvasBackground();
+    lab.invalidate();
+  }
+});
+
+setBg(BGS[0].id);
+
+// 计算避开右侧检查器（或移动端底部抽屉）的视觉舞台中心
 function safeStageRect() {
   const [w, h] = sceneSize();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const desktopOpen = window.innerWidth > 680 && !document.body.classList.contains('panel-hidden');
-  const rightInset = desktopOpen ? 336 * dpr : 0;
-  return { w, h, cx: (w - rightInset) * 0.5, cy: h * 0.5, spanX: Math.max(240, w - rightInset), spanY: h };
+  const mobile = window.innerWidth <= 680;
+  const open = !document.body.classList.contains('panel-hidden');
+  const rightInset = !mobile && open ? 304 * dpr : 0;
+  const bottomInset = mobile && open ? h * 0.52 : 0;
+  return {
+    w, h, dpr,
+    cx: (w - rightInset) * 0.5,
+    cy: bottomInset + (h - bottomInset) * 0.5,
+    spanX: Math.max(240 * dpr, w - rightInset),
+    spanY: Math.max(240 * dpr, h - bottomInset),
+  };
 }
 
 function resetDefaultPanels() {
-  const { cx, cy, spanX, spanY } = safeStageRect();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const pw = Math.min(380, Math.round(spanX * 0.36));
-  const ph = Math.min(176, Math.round(spanY * 0.24));
-  const circle = Math.min(206, Math.round(Math.min(spanX, spanY) * 0.26));
+  const { cx, cy, spanX, spanY, dpr } = safeStageRect();
+  const compact = window.innerWidth <= 680;
+  const pw = Math.min(Math.round(330 * dpr), Math.round(spanX * (compact ? 0.56 : 0.34)));
+  const ph = Math.min(Math.round(172 * dpr), Math.round(spanY * 0.30));
+  const circle = Math.min(Math.round(166 * dpr), Math.round(Math.min(spanX, spanY) * (compact ? 0.34 : 0.27)));
   lab.rects.length = 0;
-  lab.rects.push({ x: cx - 54 * dpr, y: cy + 36 * dpr, w: pw, h: ph });
-  lab.rects.push({ x: cx + 76 * dpr, y: cy - 42 * dpr, w: circle, h: circle, radius: Math.round(circle / 2) });
+  // 让主玻璃自信跨过画报彩色版画右缘与大号衬线字，圆玻璃微叠右下展现嵌套折射
+  const ox = compact ? 24 * dpr : 58 * dpr;
+  const oy = compact ? 16 * dpr : 12 * dpr;
+  lab.rects.push({ x: cx - ox, y: cy + oy, w: pw, h: ph });
+  lab.rects.push({ x: cx + (compact ? 64 : 104) * dpr, y: cy - (compact ? 34 : 58) * dpr, w: circle, h: circle, radius: Math.round(circle / 2) });
 }
 resetDefaultPanels();
 
-// ── 光学参数滑块（Apple HIG 瞬态玻璃滑块）──
+// ── 检查器顶部页签（光学 / 场景）──
+const paneOptics = document.getElementById('pane-optics');
+const paneStage = document.getElementById('pane-stage');
+let appearanceSeg;
+const inspTab = makeSeg(document.getElementById('inspTab'), tab => {
+  const optics = tab === 'optics';
+  paneOptics.hidden = !optics;
+  paneStage.hidden = optics;
+  if (!optics) requestAnimationFrame(() => appearanceSeg?.place());
+});
+
+// ── 光学参数滑块（macOS 紧凑行 + 玻色双极中点 + 双击名称重置）──
+const DEFAULTS = { ...lab.params };
 const SLIDERS = [
-  ['bevel', '边缘环宽', 4, 100, 1, ' px'],
+  ['blur', '磨砂', 0, 16, 0.5, ' px'],
+  ['tint', '玻色', -1, 1, 0.05, '', 0],
   ['dist', '采样距离', 0, 120, 1, ' px'],
+  ['bevel', '边缘环宽', 4, 100, 1, ' px'],
   ['fold', '倒像陡度', 1, 4, 0.05, ''],
   ['bend', '软弯倍率', 1, 6, 0.1, '×'],
-  ['blur', '玻璃下磨砂', 0, 16, 0.5, ' px'],
-  ['tint', '玻色', -1, 1, 0.05, ''],
   ['disp', '色散', 0, 4, 0.05, ''],
   ['radius', '圆角', 0, 120, 1, ' px'],
 ];
@@ -2828,47 +3742,60 @@ const SLIDERS = [
 const slidersEl = document.getElementById('sliders');
 const sliderCtrls = new Map();
 
-function formatOptic(val, unit) {
+function formatOptic(key, val, unit) {
+  if (key === 'tint') {
+    if (Math.abs(val) < 1e-6) return '0 透明';
+    return (val > 0 ? '+' : '−') + Math.abs(val) + (val > 0 ? ' 浅' : ' 深');
+  }
   return String(val) + unit;
 }
 
-for (const [key, label, min, max, step, unit] of SLIDERS) {
+for (const [key, label, min, max, step, unit, center] of SLIDERS) {
   const row = document.createElement('div');
-  row.className = 'li slider-li';
+  row.className = 'param-row';
   const top = document.createElement('div');
-  top.className = 'slider-top';
+  top.className = 'param-top';
   const name = document.createElement('span');
-  name.className = 'slider-name';
+  name.className = 'param-name';
   name.textContent = label;
+  name.title = '双击恢复默认';
   const valEl = document.createElement('span');
-  valEl.className = 'slider-val';
+  valEl.className = 'param-val';
   top.append(name, valEl);
   const track = document.createElement('div');
   row.append(top, track);
   slidersEl.appendChild(row);
 
+  function applyVal(v) {
+    lab.params[key] = v;
+    valEl.textContent = formatOptic(key, v, unit);
+    name.classList.toggle('modified', Math.abs(v - DEFAULTS[key]) > 1e-6);
+    syncPresets();
+    lab.invalidate();
+  }
+
   const ctrl = makeSlider(track, {
-    min, max, step, value: lab.params[key], label,
-    onInput: v => {
-      lab.params[key] = v;
-      valEl.textContent = formatOptic(v, unit);
-      syncPresets();
-      lab.invalidate();
-    },
+    min, max, step, value: lab.params[key], label, center,
+    onInput: applyVal,
   });
-  valEl.textContent = formatOptic(lab.params[key], unit);
-  sliderCtrls.set(key, { ctrl, valEl, unit });
+  name.addEventListener('dblclick', () => {
+    ctrl.set(DEFAULTS[key]);
+    applyVal(DEFAULTS[key]);
+  });
+  valEl.textContent = formatOptic(key, lab.params[key], unit);
+  sliderCtrls.set(key, { ctrl, valEl, name, unit });
 }
 
 function syncSliders() {
-  for (const [key, { ctrl, valEl, unit }] of sliderCtrls) {
-    ctrl.set(lab.params[key]);
-    valEl.textContent = formatOptic(lab.params[key], unit);
+  for (const [key, { ctrl, valEl, name, unit }] of sliderCtrls) {
+    const v = lab.params[key];
+    ctrl.set(v);
+    valEl.textContent = formatOptic(key, v, unit);
+    name.classList.toggle('modified', Math.abs(v - DEFAULTS[key]) > 1e-6);
   }
 }
 
-// ── 预设（单着色高亮当前匹配预设）──
-const DEFAULTS = { ...lab.params };
+// ── 材质预设样块（3×2 微缩玻璃质感）──
 const PRESETS = {
   '默认': DEFAULTS,
   '清透': { ...DEFAULTS, blur: 0.5, tint: 0, disp: 0.3 },
@@ -2882,8 +3809,9 @@ const presetsEl = document.getElementById('presets');
 const presetButtons = [];
 for (const [name, p] of Object.entries(PRESETS)) {
   const btn = document.createElement('button');
-  btn.className = 'btn gray small chip-btn';
-  btn.textContent = name;
+  btn.className = 'swatch';
+  btn.dataset.preset = name;
+  btn.innerHTML = `<i class="swatch-chip" aria-hidden="true"></i><span>${name}</span>`;
   btn.addEventListener('click', () => {
     Object.assign(lab.params, p);
     syncSliders();
@@ -2903,36 +3831,23 @@ function syncPresets() {
 }
 syncPresets();
 
-// ── 背景分段控件（Apple Segmented Control）──
-const bgSegEl = document.getElementById('bgSeg');
-for (const [full, short] of BGS) {
-  const btn = document.createElement('button');
-  btn.dataset.v = full;
-  btn.textContent = short;
-  btn.title = full;
-  if (full === activeBg) btn.setAttribute('aria-selected', 'true');
-  bgSegEl.appendChild(btn);
-}
-const bgSeg = makeSeg(bgSegEl, name => setBg(name));
-
-// ── 渲染开关（Apple Inset Grouped Switch）──
+// ── 渲染选项（干净单行 macOS 开关）──
 const togglesEl = document.getElementById('toggles');
 const toggleDefs = [
-  ['嵌套折射', '重叠玻璃相互折射下层', () => lab.nested, v => { lab.nested = v; }],
-  ['环境投影', '边缘采集周围色彩与高光', () => !!lab.params.envProj, v => { lab.params.envProj = v ? 1 : 0; syncPresets(); lab.invalidate(); }],
-  ['对折光带', '点亮边缘折返线用于定位', () => !!lab.params.rim, v => { lab.params.rim = v ? 2 : 0; syncPresets(); lab.invalidate(); }],
+  ['嵌套折射', () => lab.nested, v => { lab.nested = v; }],
+  ['环境投影', () => !!lab.params.envProj, v => { lab.params.envProj = v ? 1 : 0; syncPresets(); lab.invalidate(); }],
+  ['对折光带', () => !!lab.params.rim, v => { lab.params.rim = v ? 2 : 0; syncPresets(); lab.invalidate(); }],
 ];
 const switchCtrls = [];
-for (const [title, sub, getter, setter] of toggleDefs) {
+for (const [title, getter, setter] of toggleDefs) {
   const row = document.createElement('div');
-  row.className = 'li';
-  const meta = document.createElement('div');
-  meta.className = 'toggle-meta';
-  meta.innerHTML = `<b>${title}</b><span>${sub}</span>`;
+  row.className = 'toggle-row';
+  const label = document.createElement('span');
+  label.textContent = title;
   const btn = document.createElement('button');
   btn.setAttribute('aria-label', title);
   const sw = makeSwitch(btn, getter(), setter);
-  row.append(meta, btn);
+  row.append(label, btn);
   togglesEl.appendChild(row);
   switchCtrls.push([sw, getter]);
 }
@@ -2940,20 +3855,102 @@ function syncToggles() {
   for (const [sw, getter] of switchCtrls) sw.set(getter());
 }
 
-// ── 底部悬浮工具条：添加/排布玻璃面板 ──
-const dockEl = document.getElementById('dock');
-function addRect(extra) {
-  const { cx, cy, spanX, spanY } = safeStageRect();
-  const x = cx + (Math.random() - 0.5) * spanX * 0.36;
-  const y = cy + (Math.random() - 0.5) * spanY * 0.36;
-  lab.rects.push({ x, y, w: 340, h: 160, ...extra });
+// ── 场景页签：视觉背景画廊（2×3 缩略图）──
+const bgGrid = document.getElementById('bgGrid');
+for (const bg of BGS) {
+  const btn = document.createElement('button');
+  btn.className = 'bg-card';
+  const thumb = document.createElement('canvas');
+  thumb.className = 'bg-thumb';
+  thumb.width = 160;
+  thumb.height = 100;
+  paintThumb(thumb, bg.id, isDark());
+  const caption = document.createElement('span');
+  caption.textContent = bg.id;
+  btn.append(thumb, caption);
+  btn.addEventListener('click', () => setBg(bg.id));
+  bgGrid.appendChild(btn);
+  bgCards.set(bg.id, { btn, thumb });
 }
-const dockActions = [
+syncBgCards();
+
+// ── 本地图片导入与全局拖放 ──
+async function usePhotoFile(file) {
+  if (!file) return;
+  const token = ++photoUploadId;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    if (!(img.naturalWidth > 0 && img.naturalHeight > 0)) throw new Error('empty');
+    if (token !== photoUploadId) return;
+    customPhoto = img;
+    customPhotoName = file.name;
+    ensureLab(null);
+    paintCanvasBackground();
+    patternNote.hidden = true;
+    photoLabel.textContent = file.name;
+    photoClear.hidden = false;
+    syncBgCards();
+    lab.invalidate();
+    showToast(toastEl, '已替换为本地背景：' + file.name);
+  } catch {
+    if (token === photoUploadId) showToast(toastEl, '无法读取这张图片');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+photoInput.addEventListener('change', () => usePhotoFile(photoInput.files[0]));
+photoClear.addEventListener('click', () => {
+  photoUploadId++;
+  setBg(activeBg);
+  showToast(toastEl, '已恢复预设背景');
+});
+
+let dragDepth = 0;
+window.addEventListener('dragenter', e => {
+  if (!e.dataTransfer?.types?.includes('Files')) return;
+  e.preventDefault();
+  dragDepth++;
+  document.body.classList.add('file-dragover');
+});
+window.addEventListener('dragover', e => {
+  if (!e.dataTransfer?.types?.includes('Files')) return;
+  e.preventDefault();
+});
+window.addEventListener('dragleave', () => {
+  if (dragDepth > 0 && --dragDepth === 0) document.body.classList.remove('file-dragover');
+});
+window.addEventListener('drop', e => {
+  dragDepth = 0;
+  document.body.classList.remove('file-dragover');
+  const file = e.dataTransfer?.files?.[0];
+  if (file) {
+    e.preventDefault();
+    usePhotoFile(file);
+  }
+});
+
+// ── 场景页签：面板排布操作（2×2 单色操作块）──
+const panelActionsEl = document.getElementById('panelActions');
+function addRect(extra) {
+  const { cx, cy, spanX, spanY, dpr } = safeStageRect();
+  const x = cx + (Math.random() - 0.5) * spanX * 0.34;
+  const y = cy + (Math.random() - 0.5) * spanY * 0.34;
+  lab.rects.push({ x, y, w: Math.round(280 * dpr), h: Math.round(148 * dpr), ...extra });
+}
+const panelActionDefs = [
   ['i-rect', '方玻璃', () => addRect({})],
-  ['i-circle', '圆玻璃', () => addRect({ w: 200, h: 200, radius: 100 })],
+  ['i-circle', '圆玻璃', () => {
+    const { dpr } = safeStageRect();
+    const d = Math.round(168 * dpr);
+    addRect({ w: d, h: d, radius: Math.round(d / 2) });
+  }],
   ['i-layers', '双组叠放', () => {
-    const { cx, cy, spanX, spanY } = safeStageRect();
-    const pw = Math.min(230, spanX * 0.28), ph = Math.min(144, spanY * 0.24);
+    const { cx, cy, spanX, spanY, dpr } = safeStageRect();
+    const pw = Math.min(Math.round(220 * dpr), spanX * 0.28), ph = Math.min(Math.round(138 * dpr), spanY * 0.26);
     lab.rects.length = 0;
     const horizontal = spanX >= spanY;
     for (const offset of [-0.24, 0.24]) {
@@ -2966,21 +3963,28 @@ const dockActions = [
     lab.nested = true;
     syncToggles();
   }],
-  ['i-reset', '重置', () => resetDefaultPanels()],
+  ['i-reset', '恢复默认', () => resetDefaultPanels()],
 ];
-for (const [iconId, label, fn] of dockActions) {
+for (const [iconId, label, fn] of panelActionDefs) {
   const btn = document.createElement('button');
-  btn.className = 'tb-btn';
+  btn.className = 'act-tile';
   btn.innerHTML = `<svg class="i"><use href="#${iconId}"/></svg><span>${label}</span>`;
-  btn.title = label;
   btn.addEventListener('click', () => {
     fn();
     lab.invalidate();
+    updateStatus();
   });
-  dockEl.appendChild(btn);
+  panelActionsEl.appendChild(btn);
 }
 
-// ── 复制参数与场景分享（Liquid Glass Toast 反馈）──
+// ── 场景页签：界面外观分段（浅色 / 深色 / 自动）──
+const apSegEl = document.getElementById('appearanceSeg');
+for (const btn of apSegEl.querySelectorAll('button')) {
+  btn.setAttribute('aria-selected', String(btn.dataset.v === appearance.mode));
+}
+appearanceSeg = makeSeg(apSegEl, mode => appearance.set(mode));
+
+// ── 复制参数与场景分享 ──
 document.getElementById('copy').addEventListener('click', async () => {
   const data = {
     nested: lab.nested,
@@ -3004,6 +4008,7 @@ document.getElementById('share').addEventListener('click', async () => {
     rects: lab.rects.map(r => ({ ...r, x: r.x / w, y: r.y / h, w: r.w / w, h: r.h / h })),
   };
   const url = new URL(location.href);
+  if (url.pathname.endsWith('/demo.html')) url.searchParams.set('view', 'sandbox');
   url.hash = 'scene=' + encodeURIComponent(JSON.stringify(state));
   try {
     await navigator.clipboard.writeText(url.href);
@@ -3017,7 +4022,8 @@ function restoreScene() {
   if (!location.hash.startsWith('#scene=')) return;
   try {
     const data = JSON.parse(decodeURIComponent(location.hash.slice(7)));
-    const bg = BGS.find(([name]) => name === data.bg);
+    const mappedBg = BG_ALIASES[data.bg] || data.bg;
+    const bg = BGS.find(b => b.id === mappedBg);
     if (!bg || !Array.isArray(data.rects) || typeof data.nested !== 'boolean'
         || !data.params || typeof data.params !== 'object') throw new TypeError('scene');
     const [w, h] = sceneSize();
@@ -3039,8 +4045,7 @@ function restoreScene() {
           || rect.w <= 0 || rect.h <= 0) throw new RangeError('rect');
       return rect;
     });
-    setBg(bg[0]);
-    bgSeg.select(bg[0]);
+    setBg(bg.id);
     lab.nested = data.nested;
     Object.assign(lab.params, DEFAULTS, params);
     lab.rects.length = 0;
@@ -3049,6 +4054,7 @@ function restoreScene() {
     syncToggles();
     syncPresets();
     lab.invalidate();
+    updateStatus();
   } catch {
     showToast(toastEl, '场景链接无效');
   }
@@ -3056,7 +4062,7 @@ function restoreScene() {
 restoreScene();
 window.addEventListener('hashchange', restoreScene);
 
-// ── 窗口尺寸与 DPR 变化时等比保持面板中心位置 ──
+// ── 窗口尺寸与 DPR 变化时等比保持面板中心并重绘 Canvas 背景 ──
 let previousSize = sceneSize();
 function resizeScene() {
   const [w, h] = sceneSize();
@@ -3065,6 +4071,9 @@ function resizeScene() {
   previousSize = [w, h];
   if (oldW && oldH) {
     for (const rect of lab.rects) { rect.x *= w / oldW; rect.y *= h / oldH; }
+  }
+  if (customPhoto || BGS.find(b => b.id === activeBg)?.type === 'canvas') {
+    paintCanvasBackground();
   }
   lab.invalidate();
 }
@@ -3079,22 +4088,51 @@ function watchDpr() {
 }
 watchDpr();
 
-// ── 检查器展开/收起 ──
+// ── 检查器展开 / 收起 ──
 function setPanelOpen(open) {
   document.body.classList.toggle('panel-hidden', !open);
   inspectorEl.setAttribute('aria-hidden', String(!open));
-  toggleBtn.setAttribute('aria-expanded', String(open));
-  toggleBtn.setAttribute('aria-pressed', String(open));
-  if (open) requestAnimationFrame(() => bgSeg.place());
+  showBtn.setAttribute('aria-expanded', String(open));
+  if (open) {
+    requestAnimationFrame(() => {
+      inspTab.place();
+      if (!paneStage.hidden) appearanceSeg.place();
+    });
+  }
 }
 setPanelOpen(true);
-toggleBtn.addEventListener('click', () => setPanelOpen(document.body.classList.contains('panel-hidden')));
-collapseBtn.addEventListener('click', () => { setPanelOpen(false); toggleBtn.focus(); });
+showBtn.addEventListener('click', () => setPanelOpen(true));
+collapseBtn.addEventListener('click', () => { setPanelOpen(false); showBtn.focus(); });
+
+// ── 键盘快捷键：按住 Space 临时隐藏玻璃对照原图，按 I 切换检查器 ──
+let stashedRects = null;
+function restoreStashed() {
+  if (!stashedRects) return;
+  lab.rects.push(...stashedRects);
+  stashedRects = null;
+  lab.invalidate();
+}
+window.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.code === 'Space' && tag !== 'BUTTON' && document.activeElement?.getAttribute('role') !== 'slider') {
+    e.preventDefault();
+    if (!stashedRects && lab.rects.length) {
+      stashedRects = lab.rects.splice(0, lab.rects.length);
+      lab.invalidate();
+    }
+  } else if (e.key === 'i' || e.key === 'I') {
+    setPanelOpen(document.body.classList.contains('panel-hidden'));
+  }
+});
+window.addEventListener('keyup', e => { if (e.code === 'Space') restoreStashed(); });
+window.addEventListener('blur', restoreStashed);
 
 // ── 拖拽移动玻璃面板 ──
 let dragging = null;
 canvas.addEventListener('pointerdown', e => {
-  if (dragging || e.button !== 0) return;
+  if (dragging || e.button !== 0 || stashedRects) return;
   const pt = toStage(e);
   const rect = hitPanel(pt.x, pt.y);
   if (!rect) return;
@@ -3130,15 +4168,15 @@ function hitPanel(x, y) {
   });
 }
 
-// ── FPS 状态胶囊 ──
-const fpsEl = document.getElementById('fps');
-const fpsPill = document.getElementById('fpsPill');
-setInterval(() => {
+// ── 底栏低调帧率与面板数状态 ──
+function updateStatus() {
+  const count = (stashedRects ?? lab.rects).length;
   const live = lab.fps > 0;
-  const label = live ? Math.round(lab.fps) + ' fps' : '按需绘制';
-  fpsPill.classList.toggle('live', live);
-  if (fpsEl.textContent !== label) fpsEl.textContent = label;
-}, 500);
+  const label = (live ? Math.round(lab.fps) + ' fps' : '按需') + ' · ' + count + ' 块';
+  if (statusText.textContent !== label) statusText.textContent = label;
+}
+updateStatus();
+setInterval(updateStatus, 500);
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) lab.stop();
@@ -3163,7 +4201,12 @@ const fileInput = document.querySelector('input[type=file]');
 const restoreArt = document.querySelector('#restore-art');
 const toastEl = document.querySelector('#toast');
 
-initAppearance(document.getElementById('appearanceGroup'));
+const appearance = initAppearance(null);
+const apSegEl = document.getElementById('appearanceSeg');
+for (const btn of apSegEl.querySelectorAll('button')) {
+  btn.setAttribute('aria-selected', String(btn.dataset.v === appearance.mode));
+}
+makeSeg(apSegEl, mode => appearance.set(mode));
 
 const ctx = art.getContext('2d', { alpha: false });
 const glass = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false })
@@ -3440,13 +4483,13 @@ play.addEventListener('click', async () => {
 
 }
 
-const cover = new URLSearchParams(location.search).get('view') === 'cover';
-const template = document.getElementById(cover ? 'cover' : 'sandbox');
+const view = new URLSearchParams(location.search).get('view');
+const isSandbox = view === 'sandbox' || (view !== 'cover' && location.hash.startsWith('#scene='));
+const template = document.getElementById(isSandbox ? 'sandbox' : 'cover');
 document.title = template.dataset.title;
 document.head.append(template.content.querySelector('style'));
 document.body.replaceChildren(template.content);
-if (cover) startCover();
-else {
+if (isSandbox) {
   const canvas = document.getElementById('stage');
   if (canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false })) {
     startSandbox();
@@ -3454,6 +4497,7 @@ else {
     document.body.classList.add('css-fallback');
   }
 }
+else startCover();
 })();
 </script>
 </body>

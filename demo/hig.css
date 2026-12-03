@@ -33,14 +33,14 @@
   --on-accent: #FFFFFF;
 
   /* Liquid Glass chrome — Light */
-  --glass-bg: rgba(255, 255, 255, 0.62);
-  --glass-bg-strong: rgba(255, 255, 255, 0.78);
-  --glass-blur: blur(20px) saturate(190%) brightness(1.04);
-  --glass-edge: rgba(255, 255, 255, 0.80);
-  --glass-edge-2: rgba(255, 255, 255, 0.18);
-  --glass-shadow: 0 10px 32px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
-  --glass-ring: rgba(0, 0, 0, 0.07);
-  --glass-rim-opacity: 0.9;
+  --glass-bg: rgba(248, 248, 250, 0.72);
+  --glass-bg-strong: rgba(250, 250, 252, 0.82);
+  --glass-blur: blur(26px) saturate(185%) brightness(1.02);
+  --glass-edge: rgba(255, 255, 255, 0.72);
+  --glass-edge-2: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.10), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --glass-ring: rgba(0, 0, 0, 0.08);
+  --glass-rim-opacity: 0.55;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
   --wallpaper:
@@ -86,14 +86,14 @@
   --purple: #DB34F2;
   --pink: #FF375F;
 
-  --glass-bg: rgba(34, 34, 38, 0.58);
-  --glass-bg-strong: rgba(36, 36, 40, 0.76);
-  --glass-blur: blur(22px) saturate(180%) brightness(0.94);
-  --glass-edge: rgba(255, 255, 255, 0.24);
-  --glass-edge-2: rgba(255, 255, 255, 0.06);
-  --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.48), 0 1px 3px rgba(0, 0, 0, 0.32);
-  --glass-ring: rgba(255, 255, 255, 0.09);
-  --glass-rim-opacity: 0.38;
+  --glass-bg: rgba(30, 30, 34, 0.66);
+  --glass-bg-strong: rgba(28, 28, 32, 0.78);
+  --glass-blur: blur(26px) saturate(175%) brightness(0.96);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-edge-2: rgba(255, 255, 255, 0.04);
+  --glass-shadow: 0 12px 36px rgba(0, 0, 0, 0.44), 0 1px 2px rgba(0, 0, 0, 0.28);
+  --glass-ring: rgba(255, 255, 255, 0.10);
+  --glass-rim-opacity: 0.24;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.40), 0 10px 28px rgba(0, 0, 0, 0.30);
   --wallpaper:
@@ -101,6 +101,35 @@
     radial-gradient(90% 80% at 90% 10%, #122647 0%, transparent 54%),
     radial-gradient(90% 90% at 50% 100%, #24173e 0%, transparent 58%),
     #0b0b10;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-appearance]) {
+    --bg: #000000;
+    --bg-2: #1C1C1E;
+    --bg-3: #2C2C2E;
+    --grouped: #000000;
+    --grouped-2: #1C1C1E;
+    --label: #FFFFFF;
+    --label-2: rgba(235, 235, 245, 0.62);
+    --label-3: rgba(235, 235, 245, 0.34);
+    --sep: rgba(84, 84, 88, 0.58);
+    --fill: rgba(120, 120, 128, 0.36);
+    --fill-2: rgba(120, 120, 128, 0.30);
+    --fill-3: rgba(118, 118, 128, 0.22);
+    --fill-4: rgba(116, 116, 128, 0.16);
+    --glass-bg: rgba(30, 30, 34, 0.66);
+    --glass-bg-strong: rgba(28, 28, 32, 0.78);
+    --glass-edge: rgba(255, 255, 255, 0.16);
+    --glass-edge-2: rgba(255, 255, 255, 0.04);
+    --glass-ring: rgba(255, 255, 255, 0.10);
+    --glass-rim-opacity: 0.24;
+    --wallpaper:
+      radial-gradient(120% 90% at 10% 0%, #3a1f2d 0%, transparent 54%),
+      radial-gradient(90% 80% at 90% 10%, #122647 0%, transparent 54%),
+      radial-gradient(90% 90% at 50% 100%, #24173e 0%, transparent 58%),
+      #0b0b10;
+  }
 }
 
 @media (prefers-contrast: more) {
@@ -216,85 +245,65 @@ svg.i.f { fill: currentColor; stroke: none; }
 }
 .glass.strong { background: var(--glass-bg-strong); }
 
-/* Floating toolbar capsules */
+/* Shared top-left monochrome Liquid Glass navigation bar */
 .topbar {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 30;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: var(--topbar-inset) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left));
   pointer-events: none;
 }
 .topbar > * { flex: none; }
 .topbar > .tb-group { pointer-events: auto; }
-.topbar nav .tb-btn { font-weight: 600; }
-.topbar button.tb-btn { width: 32px; padding: 0; }
-.topbar .tb-btn:active { transform: none; }
-.brand-pill {
-  display: inline-flex; align-items: center; gap: 8px;
-  height: 32px; padding: 0 10px 0 4px;
-}
-.brand-mark {
-  display: grid; place-items: center; width: 26px; height: 26px;
-  border-radius: 8px; color: #fff; font-size: 14px;
-  background: linear-gradient(140deg, #5EB6FF, #6155F5 55%, #CB30E0);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 6px rgba(97,85,245,0.32);
-}
-.brand-pill b { font-size: 13.5px; font-weight: 650; letter-spacing: -0.02em; }
-.nav-sep { width: 1px; height: 16px; background: var(--sep); margin: 0 4px; }
-@media (max-width: 960px) {
-  .brand-pill b { display: none; }
-}
-@media (max-width: 480px) {
-  .topbar { gap: 4px; padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); }
-  .topbar :is(.brand-pill, .nav-sep), .topbar nav svg { display: none; }
-  .topbar nav .tb-btn { padding-inline: 6px; }
-}
 .tb-group {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  height: var(--topbar-height);
-  padding: 4px;
+  height: 36px;
+  padding: 3px;
   border-radius: var(--r-capsule);
 }
 .tb-btn {
-  height: 32px;
-  min-width: 32px;
-  padding: 0 11px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0 12px;
   border-radius: var(--r-capsule);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--label);
   text-decoration: none;
   white-space: nowrap;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform 0.16s var(--spring);
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .tb-btn svg { font-size: 15px; }
+.topbar button.tb-btn { width: 30px; padding: 0; }
 .tb-btn:hover { background: var(--fill-3); }
-.tb-btn:active { transform: scale(0.95); }
 .tb-btn[aria-pressed="true"],
 .tb-btn.active {
   background: var(--bg-3);
   color: var(--label);
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.10), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
 }
 [data-appearance="dark"] .tb-btn[aria-pressed="true"],
 [data-appearance="dark"] .tb-btn.active {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.16);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
-.tb-btn.accent-on[aria-pressed="true"] {
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: none;
+@media (max-width: 680px) {
+  .topbar {
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  }
 }
 
 /* HIG Buttons (capsule, role hierarchy via style) */
@@ -334,34 +343,34 @@ svg.i.f { fill: currentColor; stroke: none; }
 /* HIG Switch with transient Liquid Glass glow */
 .switch {
   position: relative;
-  width: 44px;
-  height: 26px;
+  width: 38px;
+  height: 22px;
   flex: none;
-  border-radius: 13px;
+  border-radius: 11px;
   background: var(--fill);
-  transition: background 0.24s var(--ease);
+  transition: background 0.22s var(--ease);
 }
 .switch::after {
   content: "";
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 22px;
-  height: 22px;
-  border-radius: 11px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
   background: #FFFFFF;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16), 0 1px 1px rgba(0, 0, 0, 0.08);
-  transition: transform 0.28s var(--spring), width 0.2s var(--spring), left 0.2s, background 0.2s;
+  box-shadow: 0 1.5px 4px rgba(0, 0, 0, 0.16), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+  transition: transform 0.26s var(--spring), width 0.18s var(--spring), left 0.18s, background 0.18s;
 }
 .switch[aria-checked="true"] { background: var(--green); }
-.switch[aria-checked="true"]::after { transform: translateX(18px); }
-.switch:active::after { width: 28px; }
-.switch[aria-checked="true"]:active::after { left: -4px; }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.switch:active::after { width: 23px; }
+.switch[aria-checked="true"]:active::after { left: -3px; }
 .switch.glassing::after {
-  background: rgba(255, 255, 255, 0.60);
+  background: rgba(255, 255, 255, 0.62);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
-  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.85), inset 0 1px 1px #FFFFFF, 0 4px 12px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.85), inset 0 1px 1px #FFFFFF, 0 4px 10px rgba(0, 0, 0, 0.20);
 }
 
 /* HIG Segmented Control with spring-sliding thumb */
@@ -414,50 +423,61 @@ svg.i.f { fill: currentColor; stroke: none; }
 /* HIG Slider with transient Liquid Glass knob while dragging */
 .slider {
   position: relative;
-  height: 24px;
+  height: 22px;
   display: flex;
   align-items: center;
   cursor: pointer;
   touch-action: none;
   flex: none;
   min-width: 110px;
-  margin: 0 12px;
+  margin: 0 10px;
 }
 .slider .track {
   position: absolute;
-  left: -12px;
-  right: -12px;
-  height: 5px;
-  border-radius: 3px;
+  left: -10px;
+  right: -10px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--fill);
+}
+.slider .tick {
+  position: absolute;
+  top: 50%;
+  width: 1.5px;
+  height: 8px;
+  margin-left: -0.75px;
+  transform: translateY(-50%);
+  border-radius: 1px;
+  background: var(--label-3);
+  pointer-events: none;
 }
 .slider .fillbar {
   position: absolute;
-  left: -12px;
-  height: 5px;
-  border-radius: 3px;
+  left: -10px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--accent);
 }
 .slider .knob {
   position: absolute;
-  width: 24px;
-  height: 16px;
-  margin-left: -12px;
-  border-radius: 8px;
+  width: 20px;
+  height: 14px;
+  margin-left: -10px;
+  border-radius: 7px;
   background: #FFFFFF;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.20), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
-  transition: transform 0.24s var(--spring), background 0.18s, box-shadow 0.2s;
+  box-shadow: 0 1.5px 5px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  transition: transform 0.22s var(--spring), background 0.16s, box-shadow 0.18s;
 }
 .slider.dragging .knob {
-  transform: scale(1.32);
-  background: rgba(255, 255, 255, 0.42);
-  -webkit-backdrop-filter: blur(2px) saturate(1.6);
-  backdrop-filter: blur(2px) saturate(1.6);
+  transform: scale(1.36);
+  background: rgba(255, 255, 255, 0.36);
+  -webkit-backdrop-filter: blur(2px) saturate(1.7);
+  backdrop-filter: blur(2px) saturate(1.7);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.95),
     inset 0 -1px 1px rgba(0, 0, 0, 0.10),
     0 0 0 0.5px rgba(255, 255, 255, 0.90),
-    0 6px 18px rgba(0, 0, 0, 0.22);
+    0 6px 16px rgba(0, 0, 0, 0.22);
 }
 
 /* Inset Grouped List */

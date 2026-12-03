@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>液态玻璃调参沙盒 · Liquid Glass</title>
+<script>
+  if (location.protocol === 'file:') location.replace('../demo.html?view=sandbox' + location.hash);
+</script>
+<link rel="stylesheet" href="./hig.css" />
+<style>
+  html, body { height: 100%; overflow: hidden; background: var(--bg); }
+  #stage {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab; touch-action: none;
+  }
+  #stage:active { cursor: grabbing; }
+
+  /* Floating reopen trigger — appears only when inspector is collapsed */
+  .reopen-wrap {
+    pointer-events: none; opacity: 0; transform: scale(0.92);
+    transition: opacity var(--dur-fast) var(--ease), transform var(--dur) var(--spring);
+  }
+  body.panel-hidden .reopen-wrap {
+    pointer-events: auto; opacity: 1; transform: none;
+  }
+
+  /* macOS-proportioned Floating Inspector (HIG §4.4.5 / §4.5.4 / §6.5) */
+  .inspector {
+    position: fixed; z-index: 40;
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: 276px;
+    border-radius: 20px;
+    display: flex; flex-direction: column; overflow: hidden;
+    transition: transform var(--dur) var(--spring), opacity var(--dur-fast) var(--ease);
+  }
+  body.panel-hidden .inspector {
+    transform: translateX(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .grabber { display: none; }
+
+  .insp-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 10px 10px 12px;
+    border-bottom: 0.5px solid var(--sep);
+    flex: none;
+  }
+  .insp-head .seg {
+    flex: 1; height: 28px; padding: 2px; border-radius: 8px; font-size: 12px;
+  }
+  .insp-head .seg button,
+  .insp-head .seg .thumb { border-radius: 6px; }
+  .insp-collapse {
+    width: 28px; height: 28px; flex: none; border-radius: 8px;
+    display: grid; place-items: center; color: var(--label-2);
+    transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  }
+  .insp-collapse:hover { background: var(--fill-3); color: var(--label); }
+  .insp-collapse svg { font-size: 15px; }
+
+  .insp-body {
+    flex: 1; min-height: 0; overflow-y: auto;
+    padding: 12px;
+    scrollbar-width: none;
+  }
+  .insp-body::-webkit-scrollbar { display: none; }
+  .pane[hidden] { display: none; }
+
+  .grp-label {
+    font-size: 11px; font-weight: 600; color: var(--label-2);
+    margin: 14px 2px 7px; letter-spacing: 0.01em;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .grp-label:first-child { margin-top: 0; }
+  .grp-hint { font-weight: 450; color: var(--label-3); font-size: 10.5px; }
+
+  /* Tactile miniature material preset swatches (3x2) */
+  .swatch-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+  }
+  .swatch {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 5px 4px 6px; border-radius: 10px;
+    background: var(--fill-4);
+    box-shadow: inset 0 0 0 0.5px var(--sep);
+    transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform 0.16s var(--spring);
+  }
+  .swatch:hover { background: var(--fill-3); }
+  .swatch:active { transform: scale(0.97); }
+  .swatch[aria-pressed="true"] {
+    background: var(--bg-3);
+    box-shadow: 0 0 0 1.5px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+  [data-appearance="dark"] .swatch[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.10);
+    box-shadow: 0 0 0 1.5px var(--accent), 0 2px 8px rgba(0, 0, 0, 0.30);
+  }
+  .swatch-chip {
+    width: 100%; height: 22px; border-radius: 6px; position: relative; overflow: hidden;
+    box-shadow: inset 0 0 0 0.5px rgba(128, 128, 128, 0.25);
+  }
+  .swatch-chip::after {
+    content: ""; position: absolute; inset: 3px 6px; border-radius: 4px;
+    border: 0.5px solid rgba(255, 255, 255, 0.65);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+  .swatch[data-preset="默认"] .swatch-chip { background: linear-gradient(125deg, #2B599E 0%, #5B89C7 55%, #DFC9AE 100%); }
+  .swatch[data-preset="默认"] .swatch-chip::after { background: rgba(255, 255, 255, 0.28); backdrop-filter: blur(1px); }
+  .swatch[data-preset="清透"] .swatch-chip { background: linear-gradient(125deg, #1E3F74 0%, #E05C3A 58%, #EAE4DA 100%); }
+  .swatch[data-preset="清透"] .swatch-chip::after { background: rgba(255, 255, 255, 0.08); }
+  .swatch[data-preset="重磨砂"] .swatch-chip { background: linear-gradient(125deg, #6E88A8 0%, #C6C2BC 55%, #E7E3DC 100%); }
+  .swatch[data-preset="重磨砂"] .swatch-chip::after { background: rgba(255, 255, 255, 0.54); }
+  .swatch[data-preset="深色玻璃"] .swatch-chip { background: linear-gradient(125deg, #16243A 0%, #314866 60%, #7C5C4E 100%); }
+  .swatch[data-preset="深色玻璃"] .swatch-chip::after { background: rgba(12, 14, 18, 0.58); border-color: rgba(255, 255, 255, 0.28); }
+  .swatch[data-preset="强折射"] .swatch-chip { background: linear-gradient(125deg, #1E3964 0%, #3F6FA8 44%, #EDE6DA 50%, #D99B72 78%, #263A56 100%); }
+  .swatch[data-preset="强折射"] .swatch-chip::after { background: rgba(255, 255, 255, 0.22); box-shadow: inset 0 0 0 1.25px rgba(255, 255, 255, 0.78); }
+  .swatch[data-preset="超色散"] .swatch-chip { background: linear-gradient(125deg, #253652 0%, #D96846 48%, #5AA0D6 100%); }
+  .swatch[data-preset="超色散"] .swatch-chip::after { background: rgba(255, 255, 255, 0.20); box-shadow: inset 1.5px 0 0 rgba(255, 80, 90, 0.75), inset -1.5px 0 0 rgba(70, 175, 255, 0.8); }
+  .swatch span {
+    font-size: 11px; font-weight: 500; color: var(--label); line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  /* Compact macOS Inspector Slider Rows */
+  .param-list { display: flex; flex-direction: column; gap: 6px; }
+  .param-row { display: flex; flex-direction: column; gap: 1px; }
+  .param-top {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 0 2px;
+  }
+  .param-name {
+    font-size: 12px; font-weight: 500; color: var(--label);
+    cursor: default; user-select: none; -webkit-user-select: none;
+  }
+  .param-name.modified::after {
+    content: ""; display: inline-block; width: 4px; height: 4px;
+    border-radius: 50%; background: var(--accent); margin-left: 5px;
+    vertical-align: 2px; opacity: 0.8;
+  }
+  .param-val {
+    font-size: 11px; font-weight: 500; color: var(--label-2);
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+
+  /* Clean single-line toggle rows */
+  .toggle-list {
+    border-radius: 11px;
+    background: var(--fill-4);
+    box-shadow: inset 0 0 0 0.5px var(--sep);
+    overflow: hidden;
+  }
+  .toggle-row {
+    position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 34px; padding: 0 10px;
+    font-size: 12.5px; font-weight: 500;
+  }
+  .toggle-row + .toggle-row::before {
+    content: ""; position: absolute; top: 0; left: 10px; right: 0;
+    border-top: 0.5px solid var(--sep);
+  }
+
+  /* Stage Tab — Visual Background Gallery (2x3) */
+  .bg-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px;
+  }
+  .bg-card {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 4px 4px 6px; border-radius: 11px;
+    background: var(--fill-4);
+    box-shadow: inset 0 0 0 0.5px var(--sep);
+    text-align: left;
+    transition: background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform 0.16s var(--spring);
+  }
+  .bg-card:hover { background: var(--fill-3); }
+  .bg-card:active { transform: scale(0.98); }
+  .bg-card[aria-pressed="true"] {
+    background: var(--bg-3);
+    box-shadow: 0 0 0 1.5px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.08);
+  }
+  [data-appearance="dark"] .bg-card[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.10);
+  }
+  .bg-thumb {
+    width: 100%; aspect-ratio: 16 / 10; border-radius: 7px; display: block;
+    background: var(--bg-2);
+    box-shadow: inset 0 0 0 0.5px rgba(128, 128, 128, 0.22);
+  }
+  .bg-card span {
+    font-size: 11.5px; font-weight: 500; color: var(--label);
+    padding: 0 4px; line-height: 1.2;
+  }
+  .bg-note {
+    margin: 7px 2px 0; font-size: 11px; color: var(--label-2); line-height: 1.45;
+  }
+
+  /* File upload & custom photo row */
+  .photo-row {
+    display: flex; gap: 6px; margin-top: 8px;
+  }
+  .file-btn {
+    position: relative; flex: 1; height: 30px; padding: 0 10px;
+    border-radius: 9px; background: var(--fill-3); color: var(--label);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 12px; font-weight: 500; cursor: pointer; overflow: hidden;
+    transition: background var(--dur-fast) var(--ease);
+  }
+  .file-btn:hover { background: var(--fill-2); }
+  .file-btn input {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .file-btn:focus-within {
+    outline: 3px solid color-mix(in srgb, var(--accent) 68%, transparent); outline-offset: 2px;
+  }
+  .photo-clear {
+    height: 30px; padding: 0 10px; border-radius: 9px;
+    background: var(--fill-3); color: var(--label-2); font-size: 12px; font-weight: 500;
+  }
+  .photo-clear:hover { background: var(--fill-2); color: var(--label); }
+  .photo-clear[hidden] { display: none; }
+
+  /* Stage Panel Action Grid (2x2 monochrome tiles) */
+  .action-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+  }
+  .act-tile {
+    height: 34px; padding: 0 10px; border-radius: 9px;
+    background: var(--fill-4); box-shadow: inset 0 0 0 0.5px var(--sep);
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-size: 12px; font-weight: 500; color: var(--label);
+    transition: background var(--dur-fast) var(--ease), transform 0.16s var(--spring);
+  }
+  .act-tile:hover { background: var(--fill-3); }
+  .act-tile:active { transform: scale(0.97); }
+  .act-tile svg { font-size: 14px; color: var(--label-2); }
+
+  /* Compact Appearance Segmented Control inside Stage Tab */
+  .ap-seg { height: 28px; border-radius: 8px; font-size: 12px; }
+  .ap-seg button, .ap-seg .thumb { border-radius: 6px; }
+
+  .kbd-hint {
+    margin: 12px 2px 0; font-size: 11px; color: var(--label-3); line-height: 1.5;
+  }
+  .kbd-hint kbd {
+    font-family: var(--font); font-size: 10.5px; padding: 1px 5px;
+    border-radius: 5px; background: var(--fill-3); color: var(--label-2);
+    box-shadow: inset 0 0 0 0.5px var(--sep);
+  }
+
+  /* Quiet macOS Footer Bar */
+  .insp-foot {
+    flex: none; height: 42px; padding: 0 10px 0 12px;
+    border-top: 0.5px solid var(--sep);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .foot-status {
+    font-size: 11px; color: var(--label-2);
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .foot-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  .foot-btn {
+    height: 26px; padding: 0 9px; border-radius: 7px;
+    background: var(--fill-3); color: var(--label);
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11.5px; font-weight: 500;
+    transition: background var(--dur-fast) var(--ease), transform 0.16s var(--spring);
+  }
+  .foot-btn:hover { background: var(--fill-2); }
+  .foot-btn:active { transform: scale(0.96); }
+  .foot-btn svg { font-size: 13px; color: var(--label-2); }
+
+  /* Full-stage drag-and-drop photo veil */
+  .drop-veil {
+    position: fixed; inset: 14px; z-index: 60; border-radius: 22px;
+    border: 1.5px dashed var(--accent);
+    background: color-mix(in srgb, var(--glass-bg-strong) 84%, transparent);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    display: grid; place-items: center;
+    opacity: 0; pointer-events: none; transform: scale(0.99);
+    transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  }
+  body.file-dragover .drop-veil { opacity: 1; transform: none; }
+  .drop-veil span {
+    font-size: 14px; font-weight: 600; color: var(--label);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+
+  /* Fallback when WebGL2 is unavailable */
+  .fallback { display: none; }
+  .css-fallback { background: var(--wallpaper); }
+  .css-fallback :is(#stage, .reopen-wrap, .inspector, .drop-veil, .toast) { display: none; }
+  .css-fallback .fallback {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; gap: 8px;
+    width: min(360px, calc(100% - 32px)); padding: 22px 24px; border-radius: 20px;
+  }
+  .css-fallback .fallback b { font-size: 15px; font-weight: 650; }
+  .css-fallback .fallback p { margin: 0; font-size: 13px; color: var(--label-2); }
+
+  @media (max-width: 680px) {
+    .inspector {
+      top: auto; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom));
+      width: auto; max-height: 54dvh; border-radius: 24px;
+    }
+    body.panel-hidden .inspector { transform: translateY(calc(100% + 24px)); }
+    .grabber {
+      display: block; width: 34px; height: 4px; border-radius: 2px;
+      background: var(--label-3); margin: 7px auto 0; flex: none;
+    }
+    .insp-head { padding-top: 8px; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M14.5 4.5v15M17 8.5h1.5M17 11.5h1.5"/></symbol>
+    <symbol id="i-rect" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="3.5"/><path d="M12 9.5v5M9.5 12h5"/></symbol>
+    <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 9v6M9 12h6"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><rect x="3.5" y="8" width="12.5" height="12.5" rx="3"/><path d="M8 8V5.5A2.5 2.5 0 0 1 10.5 3H18a2.5 2.5 0 0 1 2.5 2.5V13a2.5 2.5 0 0 1-2.5 2.5H16"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.5 7v5h5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12.5" rx="2.5"/><path d="M5 15.5h-.5A1.5 1.5 0 0 1 3 14V5a1.5 1.5 0 0 1 1.5-1.5H14A1.5 1.5 0 0 1 15.5 5v.5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4M8.5 10.5H6.5v10h11v-10h-2"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="M3.5 17l5-5 4 4 3-3 5 5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16.3 9.5"/></symbol>
+  </defs>
+</svg>
+
+<canvas id="stage"></canvas>
+
+<div class="drop-veil" aria-hidden="true">
+  <span><svg class="i"><use href="#i-photo"/></svg>松开以作为舞台背景</span>
+</div>
+
+<div class="fallback glass strong" role="status">
+  <b>需要 WebGL2</b>
+  <p>当前浏览器未启用 WebGL2。开启后可拖动玻璃面板、查看屏幕空间折射并实时调节光学参数。</p>
+</div>
+
+<header class="topbar">
+  <nav class="tb-group glass" aria-label="演示切换">
+    <a class="tb-btn" href="./">唱片封面</a>
+    <a class="tb-btn active" href="./sandbox.html" aria-current="page">调参沙盒</a>
+  </nav>
+
+  <div class="tb-group glass reopen-wrap">
+    <button class="tb-btn" id="showInspector" aria-controls="panel" aria-expanded="true" aria-label="展开检查器" title="展开检查器 (I)">
+      <svg class="i"><use href="#i-sidebar"/></svg>
+    </button>
+  </div>
+</header>
+
+<aside class="inspector glass strong" id="panel" aria-label="检查器">
+  <span class="grabber" aria-hidden="true"></span>
+  <div class="insp-head">
+    <div class="seg" id="inspTab">
+      <span class="thumb"></span>
+      <button data-v="optics" aria-selected="true">光学</button>
+      <button data-v="stage">场景</button>
+    </div>
+    <button class="insp-collapse" id="collapse" aria-label="收起检查器" title="收起检查器 (I)">
+      <svg class="i"><use href="#i-sidebar"/></svg>
+    </button>
+  </div>
+
+  <div class="insp-body">
+    <section class="pane" id="pane-optics" aria-label="光学参数">
+      <div class="grp-label">预设</div>
+      <div class="swatch-grid" id="presets"></div>
+
+      <div class="grp-label"><span>参数</span><span class="grp-hint">双击名称重置</span></div>
+      <div class="param-list" id="sliders"></div>
+
+      <div class="grp-label">渲染</div>
+      <div class="toggle-list" id="toggles"></div>
+    </section>
+
+    <section class="pane" id="pane-stage" aria-label="场景设置" hidden>
+      <div class="grp-label">背景</div>
+      <div class="bg-grid" id="bgGrid"></div>
+      <p class="bg-note" id="pattern-note" hidden>从左到右依次为 1、2、4 设备像素：上排条纹，下排棋盘。</p>
+      <div class="photo-row">
+        <label class="file-btn">
+          <svg class="i"><use href="#i-photo"/></svg>
+          <span id="photoLabel">导入本地图片…</span>
+          <input id="photoInput" type="file" accept="image/*" />
+        </label>
+        <button class="photo-clear" id="photoClear" hidden>清除</button>
+      </div>
+
+      <div class="grp-label">面板</div>
+      <div class="action-grid" id="panelActions"></div>
+
+      <div class="grp-label">外观</div>
+      <div class="seg ap-seg" id="appearanceSeg">
+        <span class="thumb"></span>
+        <button data-v="light">浅色</button>
+        <button data-v="dark">深色</button>
+        <button data-v="auto">自动</button>
+      </div>
+
+      <p class="kbd-hint">按住 <kbd>Space</kbd> 隐藏玻璃对照原图 · <kbd>I</kbd> 切换检查器 · 可直接拖入图片到画布</p>
+    </section>
+  </div>
+
+  <div class="insp-foot">
+    <span class="foot-status" id="statusText" aria-live="off">按需 · 2 块</span>
+    <div class="foot-actions">
+      <button class="foot-btn" id="copy" title="复制参数 JSON"><svg class="i"><use href="#i-copy"/></svg>复制</button>
+      <button class="foot-btn" id="share" title="复制场景分享链接"><svg class="i"><use href="#i-share"/></svg>分享</button>
+    </div>
+  </div>
+</aside>
+
+<div class="toast glass strong" id="toast" role="status" aria-live="polite">
+  <svg class="i"><use href="#i-check"/></svg>
+  <span class="toast-text"></span>
+</div>
+
+<script type="module">
+  const canvas = document.getElementById('stage');
+  if (canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false })) {
+    await import('./demo.js');
+  } else {
+    document.body.classList.add('css-fallback');
+  }
+</script>
+</body>
+</html>

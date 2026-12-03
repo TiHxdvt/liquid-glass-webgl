@@ -183,36 +183,36 @@ video.requestVideoFrameCallback(onVideoFrame);
 
 ## Demo
 
-**双击仓库根目录的 [demo.html](demo.html) 即可离线体验。** 用顶部导航切换调参沙盒和唱片封面。把这一份 HTML 复制到其他目录或发给别人也能使用。
+**双击仓库根目录的 [demo.html](demo.html) 即可离线体验。** 默认进入**唱片封面**，通过左上角胶囊切换**调参沙盒**；把这一份 HTML 复制到其他目录或发给别人也能直接使用。
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/demo-sandbox-dark.png" width="100%" alt="调参沙盒深色模式"><br>
-      <sub><b>调参沙盒 · 深色外观</b> — 极光壁纸、浮动光学检查器与嵌套玻璃</sub>
+      <img src="docs/images/demo-cover-light.png" width="100%" alt="唱片封面实验浅色外观"><br>
+      <sub><b>唱片封面 · 浅色外观</b> — 透明三明治模式与原色玻璃播放条</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/demo-sandbox-light.png" width="100%" alt="调参沙盒浅色模式与双组叠放"><br>
-      <sub><b>调参沙盒 · 浅色外观</b> — 双组叠放共享层间纹理</sub>
+      <img src="docs/images/demo-cover-dark.png" width="100%" alt="唱片封面实验深色外观"><br>
+      <sub><b>唱片封面 · 深色外观</b> — 深色玻色跨越日轮与海面细波</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/demo-cover-light.png" width="100%" alt="唱片封面实验浅色外观"><br>
-      <sub><b>唱片封面实验 · 浅色外观</b> — 透明三明治模式与原色玻璃播放条</sub>
+      <img src="docs/images/demo-sandbox-light.png" width="100%" alt="调参沙盒浅色外观与画报场景"><br>
+      <sub><b>调参沙盒 · 浅色外观</b> — 画报排印场景、材质样块与嵌套玻璃</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/demo-cover-dark.png" width="100%" alt="唱片封面实验深色外观"><br>
-      <sub><b>唱片封面实验 · 深色外观</b> — 深色玻色跨越日轮与细波</sub>
+      <img src="docs/images/demo-sandbox-dark.png" width="100%" alt="调参沙盒深色外观与光学测试卡"><br>
+      <sub><b>调参沙盒 · 深色外观</b> — 光学测试卡与多场景缩略画廊</sub>
     </td>
   </tr>
 </table>
 
-- **[调参沙盒](demo/)**：全幅画布搭配浅/深/跟随系统外观切换与可折叠浮动光学检查器。内置**极光壁纸**、**测试卡**、**光斑动画**、**纯灰**与 **1/2/4 px 细纹测试**五种背景；支持一键添加方/圆玻璃、切换「双组叠放」测试分组嵌套折射，并可复制参数 JSON 或生成 `#scene=` 场景分享链接在任意窗口复原状态。
-- **[唱片封面实验](demo/cover.html)**：展示 `transparent: true` 透明三明治模式与真实页面 UI 的融合。可拖动或使用方向键移动播放条，独立调节玻色（原色 / 浅色 / 深色）与磨砂半径，按住对照按钮查看原图，支持拖入本地封面图片与本地合成试听音轨。
+- **[唱片封面实验](demo/)（默认入口）**：展示 `transparent: true` 透明三明治模式与真实页面 UI 的融合。可拖动或使用方向键移动播放条，独立调节玻色（原色 / 浅色 / 深色）、磨砂半径与浅/深/自动外观，按住对照按钮查看原图，支持拖入本地封面图片与本地合成试听音轨。
+- **[调参沙盒](demo/sandbox.html)**：全幅画布搭配可折叠双页签浮动检查器（`光学` / `场景`）。内置**画报**、**山海**、**流光动画**、**光学测试卡**、**1/2/4 px 细纹靶标**与**影棚纯灰**六种场景，并支持直接拖入本地图片作为背景；提供材质预设样块、双向玻色滑块、双击参数名重置、按住 `Space` 隐藏玻璃对照原图、`I` 键收起检查器、一键添加/双组叠放玻璃，以及参数 JSON 复制与 `#scene=` 场景分享链接。
 - **[WebGL2 回归测试](tests/render.html)** 包含 **35 项**浏览器端检查，覆盖高斯衰减精度、细纹平移、非等比缩小、局部裁剪与宽核边界、完全包含和部分重叠的磨砂复用、多层嵌套增量合成、环境反光、离屏动画历史以及上下文丢失恢复。
 
-开发时可在仓库根目录执行 `python3 -m http.server 8000`，通过 [模块版 demo](http://localhost:8000/demo/) 或 [回归测试](http://localhost:8000/tests/render.html) 验证源码。修改引擎或 demo 源码后，执行 `node demo/build-standalone.mjs` 更新离线文件。
+开发时可在仓库根目录执行 `python3 -m http.server 8000`，通过 [模块版 demo](http://localhost:8000/demo/)、[调参沙盒](http://localhost:8000/demo/sandbox.html) 或 [回归测试](http://localhost:8000/tests/render.html) 验证源码。修改引擎或 demo 源码后，执行 `node demo/build-standalone.mjs` 更新离线文件。
 
 ---
 

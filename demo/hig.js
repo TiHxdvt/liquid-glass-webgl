@@ -21,35 +21,48 @@ export function initAppearance(groupEl, onChange) {
     onChange?.(dark, mode);
   }
 
+  function set(next) {
+    if (!['light', 'dark', 'auto'].includes(next) || next === mode) return;
+    mode = next;
+    try { localStorage.setItem(STORAGE_KEY, mode); } catch {}
+    apply();
+  }
+
   if (groupEl) {
     for (const btn of groupEl.querySelectorAll('[data-ap]')) {
-      btn.addEventListener('click', () => {
-        mode = btn.dataset.ap;
-        try { localStorage.setItem(STORAGE_KEY, mode); } catch {}
-        apply();
-      });
+      btn.addEventListener('click', () => set(btn.dataset.ap));
     }
   }
   mq?.addEventListener?.('change', () => { if (mode === 'auto') apply(); });
   apply();
-  return { get dark() { return document.documentElement.dataset.appearance === 'dark'; }, apply };
+  return {
+    get dark() { return document.documentElement.dataset.appearance === 'dark'; },
+    get mode() { return mode; },
+    set,
+    apply,
+  };
 }
 
-export function makeSlider(el, { min = 0, max = 100, step = 1, value = min, label = '', onInput }) {
+export function makeSlider(el, { min = 0, max = 100, step = 1, value = min, label = '', center, onInput }) {
   el.classList.add('slider');
   el.tabIndex = 0;
   el.setAttribute('role', 'slider');
   el.setAttribute('aria-valuemin', String(min));
   el.setAttribute('aria-valuemax', String(max));
   if (label) el.setAttribute('aria-label', label);
-  el.innerHTML = '<div class="track"></div><div class="fillbar"></div><div class="knob"></div>';
+  const bipolar = center !== undefined && center > min && center < max;
+  el.innerHTML = `<div class="track"></div>${bipolar ? '<div class="tick"></div>' : ''}<div class="fillbar"></div><div class="knob"></div>`;
   const fill = el.querySelector('.fillbar');
   const knob = el.querySelector('.knob');
+  const tick = el.querySelector('.tick');
   const decimals = (String(step).split('.')[1] || '').length;
   const roundStep = v => {
     const snapped = step ? Math.round((v - min) / step) * step + min : v;
     return Number(clamp(snapped, min, max).toFixed(decimals));
   };
+
+  const centerPct = bipolar ? ((center - min) / (max - min)) * 100 : 0;
+  if (tick) tick.style.left = centerPct + '%';
 
   let val = roundStep(value);
   let activeId = null;
@@ -57,7 +70,14 @@ export function makeSlider(el, { min = 0, max = 100, step = 1, value = min, labe
   function render() {
     const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
     knob.style.left = pct + '%';
-    fill.style.width = `calc(${pct}% + 12px)`;
+    if (bipolar) {
+      const lo = Math.min(pct, centerPct), hi = Math.max(pct, centerPct);
+      fill.style.left = lo + '%';
+      fill.style.width = (hi - lo) + '%';
+    } else {
+      fill.style.left = '-10px';
+      fill.style.width = `calc(${pct}% + 10px)`;
+    }
     el.setAttribute('aria-valuenow', String(val));
   }
 

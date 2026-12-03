@@ -5,22 +5,22 @@ A standalone WebGL2 module for rounded glass panels. A screen-space displacement
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/demo-sandbox-dark.png" width="100%" alt="Tuning sandbox dark mode"><br>
-      <sub><b>Tuning sandbox (Dark)</b> — Aurora wallpaper, floating inspector &amp; nested glass</sub>
-    </td>
-    <td align="center" width="50%">
-      <img src="docs/images/demo-sandbox-light.png" width="100%" alt="Tuning sandbox light mode paired stack"><br>
-      <sub><b>Tuning sandbox (Light)</b> — Paired-stack nested refraction sharing one intermediate layer</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
       <img src="docs/images/demo-cover-light.png" width="100%" alt="Cover demo light mode"><br>
       <sub><b>Cover showcase (Light)</b> — Transparent sandwich overlay with neutral glass player</sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/images/demo-cover-dark.png" width="100%" alt="Cover demo dark mode"><br>
       <sub><b>Cover showcase (Dark)</b> — Dark tint response crossing highlights and fine waves</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/demo-sandbox-light.png" width="100%" alt="Tuning sandbox light mode"><br>
+      <sub><b>Tuning sandbox (Light)</b> — Editorial specimen, material swatches &amp; nested glass</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/demo-sandbox-dark.png" width="100%" alt="Tuning sandbox dark mode calibration card"><br>
+      <sub><b>Tuning sandbox (Dark)</b> — Optical calibration chart &amp; scene gallery</sub>
     </td>
   </tr>
 </table>
@@ -120,10 +120,10 @@ flowchart LR
 
 ## Running the demo and regression tests
 
-**Double-click [demo.html](demo.html) in the repository root to open both demos offline.** Switch between the sandbox and cover using the top navigation. The HTML file also works when copied or shared on its own.
+**Double-click [demo.html](demo.html) in the repository root to open both demos offline.** It opens on the **Cover showcase** by default; switch to the **Tuning sandbox** from the top-left pill. The HTML file also works when copied or shared on its own.
 
-- **[Tuning sandbox](demo/)**: Full-bleed canvas with Light / Dark / Auto appearance and a collapsible floating inspector. Includes **Aurora wallpaper**, **Test card**, **Animated blobs**, **Flat gray**, and **1/2/4 px fine-pattern** backgrounds, plus a **Paired stack** layout for nested refraction, JSON parameter export, and `#scene=` shareable URLs.
-- **[Cover showcase](demo/cover.html)**: Demonstrates `transparent: true` overlay mode over local or procedural artwork. Drag or arrow-key the player bar across highlights and waves, switch neutral / light / dark tint and frost independently, hold the comparison button to view the raw artwork, or drop in your own cover image.
+- **[Cover showcase](demo/) (default)**: Demonstrates `transparent: true` overlay mode over local or procedural artwork. Drag or arrow-key the player bar across highlights and waves, switch neutral / light / dark tint, frost, and appearance independently, hold the comparison button to view the raw artwork, or drop in your own cover image.
+- **[Tuning sandbox](demo/sandbox.html)**: Full-bleed canvas with a collapsible two-tab floating inspector (`Optics` / `Stage`). Includes **Editorial**, **Coastal**, **Animated silk**, **Optical calibration card**, **1/2/4 px frequency target**, and **Studio gray** backgrounds plus drag-and-drop local images, material preset swatches, a centered bipolar tint slider, double-click parameter reset, `Space` hold-to-compare, `I` inspector toggle, **Paired stack** nested layout, JSON export, and `#scene=` shareable URLs.
 - **[WebGL2 regression suite](tests/render.html)** runs **35** live checks covering Gaussian attenuation, sub-pixel translation stability, non-uniform minification, clipped wide kernels, shared frost for contained and partially overlapping panels, multi-level nested caching, environment reflections, offscreen animation history, and context restoration.
 
-For development, run `python3 -m http.server 8000` from the repository root to open the [module-based demo](http://localhost:8000/demo/) or the [regression suite](http://localhost:8000/tests/render.html). After editing the engine or demo sources, run `node demo/build-standalone.mjs` to update the offline file.
+For development, run `python3 -m http.server 8000` from the repository root to open the [module-based demo](http://localhost:8000/demo/), [sandbox](http://localhost:8000/demo/sandbox.html), or [regression suite](http://localhost:8000/tests/render.html). After editing the engine or demo sources, run `node demo/build-standalone.mjs` to update the offline file.

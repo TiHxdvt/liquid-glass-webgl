@@ -28,13 +28,13 @@ function page(file, id) {
   const title = html.match(/<title>([^<]+)<\/title>/)[1].replaceAll('"', '&quot;');
   const style = html.match(/<style>[\s\S]*?<\/style>/)[0];
   const body = html.match(/<body>([\s\S]*?)<script type="module"/)[1].trim()
-    .replaceAll('href="./"', 'href="?view=sandbox"')
-    .replaceAll('href="./cover.html"', 'href="?view=cover"');
+    .replaceAll('href="./"', 'href="?view=cover"')
+    .replaceAll('href="./sandbox.html"', 'href="?view=sandbox"');
   return `<template id="${id}" data-title="${title}">\n${style}\n${body}\n</template>`;
 }
 
 // Reuse the sandbox's WebGL2 check and CSS fallback when replacing its lazy module load.
-const sandbox = read('index.html');
+const sandbox = read('sandbox.html');
 const boot = sandbox.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
 const start = boot.replace("await import('./demo.js')", 'startSandbox()');
 if (start === boot) throw new Error('Sandbox entry point missing');
@@ -51,13 +51,14 @@ function startCover() {
 ${entry('cover.js')}
 }
 
-const cover = new URLSearchParams(location.search).get('view') === 'cover';
-const template = document.getElementById(cover ? 'cover' : 'sandbox');
+const view = new URLSearchParams(location.search).get('view');
+const isSandbox = view === 'sandbox' || (view !== 'cover' && location.hash.startsWith('#scene='));
+const template = document.getElementById(isSandbox ? 'sandbox' : 'cover');
 document.title = template.dataset.title;
 document.head.append(template.content.querySelector('style'));
 document.body.replaceChildren(template.content);
-if (cover) startCover();
-else {${start}}
+if (isSandbox) {${start}}
+else startCover();
 })();`;
 new Script(script, { filename: 'demo.html' });
 
@@ -75,8 +76,8 @@ ${read('../LICENSE').trim()}
 ${read('hig.css')}</style>
 </head>
 <body>
-${page('index.html', 'sandbox')}
-${page('cover.html', 'cover')}
+${page('index.html', 'cover')}
+${page('sandbox.html', 'sandbox')}
 <script>
 ${script.replace(/<\/script/gi, '<\\/script')}
 </script>

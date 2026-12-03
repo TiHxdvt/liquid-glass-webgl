@@ -13,7 +13,12 @@ const fileInput = document.querySelector('input[type=file]');
 const restoreArt = document.querySelector('#restore-art');
 const toastEl = document.querySelector('#toast');
 
-initAppearance(document.getElementById('appearanceGroup'));
+const appearance = initAppearance(null);
+const apSegEl = document.getElementById('appearanceSeg');
+for (const btn of apSegEl.querySelectorAll('button')) {
+  btn.setAttribute('aria-selected', String(btn.dataset.v === appearance.mode));
+}
+makeSeg(apSegEl, mode => appearance.set(mode));
 
 const ctx = art.getContext('2d', { alpha: false });
 const glass = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: false })
