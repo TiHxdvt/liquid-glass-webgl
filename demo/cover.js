@@ -102,9 +102,10 @@ function positionBar() {
   glass.invalidate();
 }
 
+let sleeveWidth = sleeve.clientWidth;
 function updateArt() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  const size = Math.round(sleeve.getBoundingClientRect().width * dpr);
+  const size = Math.round(sleeveWidth * dpr);
   if (!size) return;
   const resized = art.width !== size || art.height !== size;
   if (resized) art.width = art.height = size;
@@ -116,8 +117,10 @@ function updateArt() {
   sleeve.style.setProperty('--frost', (frostSigma / dpr) + 'px');
   positionBar();
 }
-new ResizeObserver(updateArt).observe(sleeve);
-window.addEventListener('resize', updateArt);
+new ResizeObserver(([entry]) => {
+  sleeveWidth = entry.contentRect.width;
+  updateArt();
+}).observe(sleeve);
 
 const TINT_NAMES = { '0': '原色', '1': '浅色', '-1': '深色' };
 function setMode(value) {

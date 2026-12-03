@@ -22,13 +22,13 @@ void main() {
 
   // 雕塑感丝绸折带：明暗边缘提供强折射参照，同时保持层次不过白
   float w1 = p.y - 0.15 * sin(p.x * 2.8 + 0.5) - 0.06 * cos(p.x * 5.6 - 0.6);
-  float silk1 = smoothstep(0.24, 0.0, abs(w1 - 0.09));
+  float silk1 = 1.0 - smoothstep(0.0, 0.24, abs(w1 - 0.09));
   float edge1 = 1.0 - smoothstep(0.004, 0.022, abs(w1 - 0.09));
   col = mix(col, vec3(0.98, 0.58, 0.36), silk1 * 0.58);
   col = mix(col, vec3(1.00, 0.90, 0.74), edge1 * 0.78);
 
   float w2 = p.y + 0.16 * sin(p.x * 2.5 - 0.8) + 0.05 * sin(p.x * 6.8);
-  float silk2 = smoothstep(0.22, 0.0, abs(w2 + 0.11));
+  float silk2 = 1.0 - smoothstep(0.0, 0.22, abs(w2 + 0.11));
   float edge2 = 1.0 - smoothstep(0.004, 0.020, abs(w2 + 0.11));
   col = mix(col, vec3(0.18, 0.64, 1.00), silk2 * 0.56);
   col = mix(col, vec3(0.76, 0.93, 1.00), edge2 * 0.74);
@@ -40,7 +40,7 @@ void main() {
 
   float r = length(p - vec2(-0.14, 0.01));
   float ringLine = (1.0 - smoothstep(0.0025, 0.0075, abs(fract(r * 6.5) - 0.5) / 6.5))
-                 * smoothstep(0.58, 0.14, r) * smoothstep(0.04, 0.10, r);
+                 * (1.0 - smoothstep(0.14, 0.58, r)) * smoothstep(0.04, 0.10, r);
   col = mix(col, vec3(0.96, 0.98, 1.00), ringLine * 0.42);
 
   // 暖橙红与明黄高饱和几何圆点：突出色散与边缘拉色
@@ -52,7 +52,7 @@ void main() {
   col = mix(col, vec3(0.18, 0.86, 0.56), (1.0 - smoothstep(0.044, 0.050, length(cC))) * 0.90);
 
   // 电影感柔和暗角
-  col *= 0.80 + 0.20 * smoothstep(1.30, 0.18, length(p));
+  col *= 0.80 + 0.20 * (1.0 - smoothstep(0.18, 1.30, length(p)));
   outColor = vec4(col, 1.0);
 }`;
 
@@ -332,7 +332,7 @@ const bgSeg = makeSeg(bgSegEl, name => setBg(name));
 const togglesEl = document.getElementById('toggles');
 const toggleDefs = [
   ['嵌套折射', '重叠玻璃相互折射下层', () => lab.nested, v => { lab.nested = v; }],
-  ['环境投影', '边缘采集周围色彩与高光', () => !!lab.params.envProj, v => { lab.params.envProj = v ? 1 : 0; lab.invalidate(); }],
+  ['环境投影', '边缘采集周围色彩与高光', () => !!lab.params.envProj, v => { lab.params.envProj = v ? 1 : 0; syncPresets(); lab.invalidate(); }],
   ['对折光带', '点亮边缘折返线用于定位', () => !!lab.params.rim, v => { lab.params.rim = v ? 2 : 0; syncPresets(); lab.invalidate(); }],
 ];
 const switchCtrls = [];
